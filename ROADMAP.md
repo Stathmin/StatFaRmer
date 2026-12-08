@@ -3,6 +3,43 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## SF-I2-FULL — four-stage provenance crate (2026-12-08)
+
+**Status: done (2026-12-08).** Owner: worker C-I2-FULL.
+
+Extend `SF-I2-RUN-ID` from three stages to four so the same `run_id` reaches
+the Merovingen dossier and the tidymarkers marker record, not only the primer
+design:
+
+    phenotype -> gwas -> dossier -> marker
+
+- Registry: `R/sf_run.R` grows the default stage order to four and keeps the
+  old three-stage order available through `sf_run_verify(expected = ...)`.
+- GWAS stage: read `GWASILIY/results/tables/gwas-loci.tsv` plus
+  `locus-annotation-v2.tsv` for the selected locus instead of the fine-map
+  table only; write one run-scoped `gwas-locus.tsv` with the shared `run_id`.
+- Dossier stage: copy the published Merovingen dossier unchanged into
+  `results/runs/<run_id>/dossier/` and add a sidecar with the source path,
+  source `sha256`, upstream dossier `run_id` and the shared `run_id`. No write
+  into Merovingen.
+- Marker stage: build `marker-bundle.json` from the real T4 validation-panel
+  row (assay id, sequences, checks, source path and `sha256`); do not invent a
+  PDF or ST.26 file while T5 code is absent.
+- Envelope: `results/runs/<run_id>/ro-crate-metadata.json`, RO-Crate 1.1 with
+  the W3C PROV-O prefix, one typed entity per stage artifact plus
+  `prov:Activity`, `prov:used`, `prov:wasGeneratedBy`, `prov:wasDerivedFrom`,
+  `prov:wasInformedBy`, `prov:wasAssociatedWith`, agent and tool version.
+  `sf_rocrate_checks()` proves every crate `sha256` equals the plain
+  `run.json` record; the plain registry stays the comparison baseline.
+- Evidence: `docs/metrics/i2-full-2026-12-08.md`; `scripts/reproduce.sh`
+  regenerates and verifies all four stages.
+
+Acceptance: one `run_id` in the phenotype export, GWAS locus row, dossier
+sidecar and marker bundle; every crate hash equals the plain manifest hash;
+`./scripts/reproduce.sh` regenerates byte-identically; a mutated dossier hash
+and a missing marker input each fail with stage and file named; full
+`Rscript tests/testthat.R` green.
+
 ## S-ICC-UNBALANCED — REML/bootstrap ICC on unbalanced scans (2026-12-08)
 
 **Status: done (2026-12-08).** Owner: worker S-ICC-UNBALANCED.

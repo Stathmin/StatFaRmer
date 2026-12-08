@@ -1,12 +1,15 @@
 #!/usr/bin/env Rscript
-# I2: one run_id from StatFaRmer export through a GWAS locus to a KASP primer.
+# I2: one run_id from StatFaRmer export through a GWAS locus and a Merovingen
+# dossier to a tidymarkers marker bundle.
 #
 # Usage (normally through scripts/reproduce.sh):
 #   Rscript scripts/reproduce.R [--run-id sf-i2-2026-12-08] [--date YYYY-MM-DD]
 #
 # Every stage is read from a published artifact, never rebuilt by hand:
-#   StatFaRmer export -> GWAS locus table -> tidymarkers primer design.
-# The run registry and its stage JSONs record tool versions, dates and hashes.
+#   StatFaRmer export -> GWAS locus table (+ annotation) -> Merovingen dossier
+#   -> tidymarkers validation-panel marker.
+# The run registry and its stage JSONs record tool versions, dates and hashes;
+# the RO-Crate envelope repeats them with typed PROV-O entities and activities.
 
 args <- commandArgs(trailingOnly = TRUE)
 get_arg <- function(name, default = NULL) {
@@ -22,19 +25,33 @@ if (!file.exists(file.path("R", "sf_export_gwas.R"))) {
 source(file.path("R", "sf_export_gwas.R"))
 source(file.path("R", "sf_project_manifest.R"))
 source(file.path("R", "sf_run.R"))
+source(file.path("R", "sf_rocrate.R"))
 
 project <- get_arg("--project", "data/project_NO3")
 run_id <- get_arg("--run-id", Sys.getenv("SF_RUN_ID", "sf-i2-2026-12-08"))
 date <- get_arg("--date", Sys.getenv("SF_RUN_DATE", format(Sys.Date())))
 gwas_dir <- get_arg("--gwas-dir", Sys.getenv("GWAS_DIR", file.path("..", "GWASILIY")))
-target_snp <- get_arg("--snp", Sys.getenv("GWAS_SNP", "NC_016091.4_49314955_T_C"))
-region_fa <- get_arg(
-  "--region", file.path("tests", "testthat", "fixtures", "i2", "soy-region.fa")
+locus_id <- get_arg(
+  "--locus",
+  Sys.getenv("SF_LOCUS", "all:days_flowering_end_to_ripening_start:L03")
 )
-fixture_dir <- file.path("tests", "testthat", "fixtures", "i2")
+dossier_src <- get_arg(
+  "--dossier",
+  Sys.getenv("SF_DOSSIER", file.path(
+    "..", "Merovingen", "data", "dossiers", "gwas",
+    "soya-field-2026-12-01", "all-days_flowering_end_to_ripening_start-L03.json"
+  ))
+)
+panel_path <- get_arg(
+  "--panel",
+  Sys.getenv("SF_PANEL", file.path(
+    "..", "tidymarkers", "docs", "metrics",
+    "validation-panel-2026-12-01", "loci.csv"
+  ))
+)
 
 rel <- function(path) sf_run_rel_path(path, root)
-message("run_id: ", run_id, "  date: ", date)
+message("run_id: ", run_id, "  date: ", date, "  locus: ", locus_id)
 
 # --- stage 1: phenotype export ----------------------------------------------
 export_dir <- file.path("results", "exports", basename(project))
@@ -62,34 +79,35 @@ sf_run_add_stage(
 )
 message("phenotype: ", rel(file.path(export_dir, "manifest.json")))
 
-# --- stage 2: GWAS locus -----------------------------------------------------
-gwas_table <- file.path(gwas_dir, "results", "tables", "gwas-susie.tsv")
-if (!file.exists(gwas_table)) {
-  gwas_table <- file.path(fixture_dir, "gwas-susie.tsv")
+# --- stage 2: GWAS locus + annotation ---------------------------------------
+loci_path <- file.path(gwas_dir, "results", "tables", "gwas-loci.tsv")
+annot_path <- file.path(gwas_dir, "results", "tables", "locus-annotation-v2.tsv")
+if (!file.exists(loci_path)) {
+  stop("GWAS locus table is missing: ", loci_path, call. = FALSE)
 }
-finemap_table <- file.path(gwas_dir, "results", "tables", "gwas-finemap-coloc.tsv")
-if (!file.exists(finemap_table)) {
-  finemap_table <- file.path(fixture_dir, "gwas-finemap-coloc.tsv")
+if (!file.exists(annot_path)) {
+  stop("GWAS annotation table is missing: ", annot_path, call. = FALSE)
 }
-loci <- utils::read.delim(gwas_table, check.names = FALSE,
+loci <- utils::read.delim(loci_path, check.names = FALSE,
                           stringsAsFactors = FALSE)
-locus <- loci[loci$index_snp == target_snp, , drop = FALSE]
+locus <- loci[loci$locus_id == locus_id, , drop = FALSE]
 if (!nrow(locus)) {
-  stop("GWAS table has no row for ", target_snp, call. = FALSE)
+  stop("GWAS table has no row for locus ", locus_id, call. = FALSE)
 }
 locus <- locus[1L, , drop = FALSE]
+annot <- utils::read.delim(annot_path, check.names = FALSE,
+                           stringsAsFactors = FALSE)
+note <- annot[annot$locus_id == locus_id, , drop = FALSE]
+note <- if (nrow(note)) note[1L, , drop = FALSE] else NULL
+
+target_snp <- as.character(locus$index_snp)
 parts <- strsplit(target_snp, "_", fixed = TRUE)[[1L]]
 if (length(parts) < 4L) stop("cannot parse SNP id: ", target_snp, call. = FALSE)
 alt <- parts[[length(parts)]]
 ref <- parts[[length(parts) - 1L]]
-finemap <- utils::read.delim(finemap_table, check.names = FALSE,
-                             stringsAsFactors = FALSE)
-fine <- finemap[finemap$index_snp == target_snp, , drop = FALSE]
-locus_id <- if (nrow(fine)) fine$locus_id[[1L]] else
-  paste0(locus$set, ":", locus$trait, ":L01")
-gene <- if (nrow(fine)) fine$nearest_gene[[1L]] else NA_character_
-candidate_genes <- if (nrow(fine)) fine$genes[[1L]] else NA_character_
-
+loci_sha <- digest::digest(file = loci_path, algo = "sha256")
+annot_sha <- digest::digest(file = annot_path, algo = "sha256")
+pick <- function(x) if (is.null(x)) NA else as.character(x)
 gwas_out <- file.path("results", "runs", run_id, "gwas-locus.tsv")
 dir.create(dirname(gwas_out), recursive = TRUE, showWarnings = FALSE)
 utils::write.table(
@@ -103,11 +121,24 @@ utils::write.table(
     bp = locus$bp,
     ref = ref,
     alt = alt,
-    pip = locus$pip,
-    nearest_gene = gene,
-    genes = candidate_genes,
-    source_table = rel(gwas_table),
-    source_sha256 = digest::digest(file = gwas_table, algo = "sha256"),
+    p = locus$p,
+    q = locus$q,
+    effect = locus$effect,
+    se = locus$se,
+    maf = locus$maf,
+    tier = locus$tier,
+    credible_set = pick(locus$credible_set),
+    genes = locus$genes,
+    nearest_gene = locus$nearest_gene,
+    gene_assembly = locus$gene_assembly,
+    annotation_status = pick(note$annotation_status),
+    gene_test_top_gene = pick(note$gene_test_top_gene),
+    gene_test_top_p = pick(note$gene_test_top_p),
+    pathway_status = pick(note$pathway_status),
+    source_table = rel(loci_path),
+    source_sha256 = loci_sha,
+    annotation_source = rel(annot_path),
+    annotation_sha256 = annot_sha,
     stringsAsFactors = FALSE
   ),
   gwas_out, sep = "\t", quote = FALSE, row.names = FALSE
@@ -120,36 +151,79 @@ gwas_version <- tryCatch({
 }, error = function(e) "GWASILIY@working-tree")
 sf_run_add_stage(
   run_file, "gwas", "GWASILIY", gwas_version,
-  inputs = c(file.path(export_dir, "manifest.json"), gwas_table, finemap_table),
+  inputs = c(file.path(export_dir, "manifest.json"), loci_path, annot_path),
   outputs = gwas_out,
   notes = c(paste("locus", locus_id), paste("snv", target_snp),
-            paste("source", rel(gwas_table)))
+            paste("source", rel(loci_path)),
+            paste("annotation", rel(annot_path)))
 )
 message("gwas: ", rel(gwas_out), "  (", locus_id, ")")
 
-# --- stage 3: marker design --------------------------------------------------
-if (!requireNamespace("tidymarkers", quietly = TRUE)) {
-  stop("tidymarkers is required for the marker stage", call. = FALSE)
+# --- stage 3: Merovingen dossier --------------------------------------------
+if (!file.exists(dossier_src)) {
+  stop("Merovingen dossier is missing: ", dossier_src, call. = FALSE)
 }
-genome <- tidymarkers::read_genome_fasta(region_fa)
-window <- tidymarkers::snp_template(genome, names(genome)[1L], 500L, flank = 400L)
-sequence <- as.character(window$seq)
-if (!identical(substr(sequence, window$snp_i, window$snp_i), ref)) {
-  stop("region fixture does not carry the GWAS reference allele", call. = FALSE)
+dossier <- jsonlite::read_json(dossier_src, simplifyVector = FALSE)
+dossier_dir <- file.path("results", "runs", run_id, "dossier")
+dir.create(dossier_dir, recursive = TRUE, showWarnings = FALSE)
+dossier_copy <- file.path(dossier_dir, "dossier.json")
+if (!file.copy(dossier_src, dossier_copy, overwrite = TRUE)) {
+  stop("could not copy the dossier into the run directory", call. = FALSE)
 }
-as_primers <- tidymarkers::design_as_primers(
-  window$seq, window$snp_i, ref, alt, strands = c("+", "-")
+source_sha <- digest::digest(file = dossier_src, algo = "sha256")
+copy_sha <- digest::digest(file = dossier_copy, algo = "sha256")
+if (!identical(source_sha, copy_sha)) {
+  stop("dossier copy does not match its source", call. = FALSE)
+}
+dossier_git <- if (is.null(dossier$provenance$git_sha)) "working-tree" else
+  dossier$provenance$git_sha
+sidecar_path <- file.path(dossier_dir, "provenance.json")
+sidecar <- list(
+  schema = "StatFaRmer/dossier-stage@1",
+  run_id = run_id,
+  date = date,
+  stage = "dossier",
+  tool = "Merovingen",
+  tool_version = paste0("Merovingen@", dossier_git),
+  source_path = rel(dossier_src),
+  source_sha256 = source_sha,
+  dossier_sha256 = copy_sha,
+  source_run_id = dossier$locus$run_id,
+  dossier_schema = dossier$schema,
+  locus_id = dossier$locus$locus_id,
+  index_snp = dossier$locus$index_snp,
+  copied = TRUE
 )
-if (!nrow(as_primers)) stop("no allele-specific primer was designed", call. = FALSE)
-best_as <- as_primers[which.max(as_primers$discrimination), , drop = FALSE]
-common <- tidymarkers::design_common_primers(
-  window$seq, window$snp_i, strand = best_as$strand[[1L]], n = 5L
+jsonlite::write_json(sidecar, sidecar_path, auto_unbox = TRUE, pretty = TRUE,
+                     digits = NA, na = "null")
+sf_run_add_stage(
+  run_file, "dossier", "Merovingen", sidecar$tool_version,
+  inputs = c(gwas_out, dossier_src),
+  outputs = c(dossier_copy, sidecar_path),
+  notes = c(
+    paste("source", rel(dossier_src)),
+    paste("upstream run", dossier$locus$run_id),
+    paste("locus", dossier$locus$locus_id),
+    paste("candidates", length(dossier$candidates))
+  )
 )
-common <- common[1L, , drop = FALSE]
-product <- tidymarkers::in_silico_pcr(
-  if (identical(best_as$strand[[1L]], "-")) common$com else best_as$ref_primer,
-  if (identical(best_as$strand[[1L]], "-")) best_as$ref_primer else common$com,
-  genome, max_mismatch = 0L
+message("dossier: ", rel(dossier_copy))
+
+# --- stage 4: tidymarkers marker bundle -------------------------------------
+if (!file.exists(panel_path)) {
+  stop("tidymarkers validation panel is missing: ", panel_path, call. = FALSE)
+}
+panel <- utils::read.csv(panel_path, check.names = FALSE,
+                         stringsAsFactors = FALSE, na.strings = "NA")
+prow <- panel[panel$index_snp == target_snp, , drop = FALSE]
+if (!nrow(prow)) {
+  stop("validation panel has no row for ", target_snp, call. = FALSE)
+}
+prow <- prow[1L, , drop = FALSE]
+num <- function(x) suppressWarnings(as.numeric(x))
+tidy_version <- tryCatch(
+  as.character(utils::packageVersion("tidymarkers")),
+  error = function(e) "unknown"
 )
 marker_dir <- file.path("results", "runs", run_id, "marker")
 dir.create(marker_dir, recursive = TRUE, showWarnings = FALSE)
@@ -160,58 +234,88 @@ bundle <- list(
   date = date,
   stage = "marker",
   tool = "tidymarkers",
-  tool_version = as.character(utils::packageVersion("tidymarkers")),
+  tool_version = tidy_version,
+  assay_id = as.character(prow$locus),
   locus = list(
     locus_id = locus_id, trait = locus$trait, index_snp = target_snp,
     chr = locus$chr, bp = locus$bp, ref = ref, alt = alt
   ),
-  assay = list(
-    chemistry = "KASP",
-    as_strand = best_as$strand[[1L]],
-    as_ref_primer = best_as$ref_primer[[1L]],
-    as_alt_primer = best_as$alt_primer[[1L]],
-    as_tm = best_as$tm[[1L]],
-    as_gc = best_as$gc[[1L]],
-    discrimination = best_as$discrimination[[1L]],
-    common_primer = common$com[[1L]],
-    common_tm = common$com_tm[[1L]],
-    common_gc = common$com_gc[[1L]],
-    amplicon_start = if (nrow(product)) product$start[[1L]] else NA_integer_,
-    amplicon_end = if (nrow(product)) product$end[[1L]] else NA_integer_,
-    amplicon_width = if (nrow(product)) product$width[[1L]] else NA_integer_,
-    in_silico_mismatches = if (nrow(product)) product$n_mismatch[[1L]] else NA
+  source = list(
+    path = rel(panel_path),
+    sha256 = digest::digest(file = panel_path, algo = "sha256"),
+    panel_locus = as.character(prow$locus),
+    selection_tier = as.character(prow$selection_tier),
+    design_tier = as.character(prow$design_tier),
+    tier = as.character(prow$tier),
+    design_verdict = as.character(prow$design_verdict)
   ),
-  sequence_hashes = list(
-    region = digest::digest(file = region_fa, algo = "sha256"),
-    as_ref_primer = digest::digest(best_as$ref_primer[[1L]], algo = "sha256",
-                                   serialize = FALSE),
-    as_alt_primer = digest::digest(best_as$alt_primer[[1L]], algo = "sha256",
-                                   serialize = FALSE),
-    common_primer = digest::digest(common$com[[1L]], algo = "sha256",
-                                   serialize = FALSE)
+  sequences = list(
+    AS_ref = as.character(prow$AS_ref),
+    AS_alt = as.character(prow$AS_alt),
+    COM = as.character(prow$COM),
+    AS_ref_tailed = as.character(prow$AS_ref_tailed),
+    AS_alt_tailed = as.character(prow$AS_alt_tailed)
   ),
-  inputs = sf_run_files(c(region_fa, gwas_out), root = root)
+  checks = list(
+    failed_checks = as.character(prow$failed_checks),
+    as_gc = num(prow$as_gc),
+    as_tm = num(prow$as_tm),
+    com_tm = num(prow$com_tm),
+    discrimination = num(prow$discrimination),
+    amplicon_ref_bp = num(prow$amplicon_ref_bp),
+    pcr_allele_specific = as.logical(prow$pcr_allele_specific),
+    pcr_ref_products = num(prow$pcr_ref_products),
+    pcr_alt_products = num(prow$pcr_alt_products),
+    pcr_ref_bp = num(prow$pcr_ref_bp),
+    pcr_alt_bp = num(prow$pcr_alt_bp),
+    pcr_ref_cross_products = num(prow$pcr_ref_cross_products),
+    pcr_alt_cross_products = num(prow$pcr_alt_cross_products),
+    genome_hits_max = num(prow$genome_hits_max),
+    genome_primers_multihit = num(prow$genome_primers_multihit)
+  ),
+  power = list(
+    alpha_bonf = num(prow$power_alpha_bonf),
+    n96_d015 = num(prow$power_n96_d015),
+    n96_d020 = num(prow$power_n96_d020),
+    n288_d015 = num(prow$power_n288_d015),
+    n288_d020 = num(prow$power_n288_d020)
+  ),
+  dossier = list(path = rel(dossier_copy), sha256 = copy_sha),
+  locus_evidence = list(
+    path = rel(gwas_out),
+    sha256 = digest::digest(file = gwas_out, algo = "sha256")
+  ),
+  inputs = sf_run_files(
+    c(panel_path, gwas_out, dossier_copy, sidecar_path), root = root
+  )
 )
-jsonlite::write_json(bundle, bundle_path, auto_unbox = TRUE, pretty = TRUE)
+jsonlite::write_json(bundle, bundle_path, auto_unbox = TRUE, pretty = TRUE,
+                     digits = NA, na = "null")
 sf_run_add_stage(
-  run_file, "marker", "tidymarkers", bundle$tool_version,
-  inputs = c(region_fa, gwas_out),
+  run_file, "marker", "tidymarkers", tidy_version,
+  inputs = c(panel_path, gwas_out, dossier_copy, sidecar_path),
   outputs = bundle_path,
   notes = c(
-    paste("KASP", bundle$assay$as_ref_primer, "/", bundle$assay$common_primer),
-    paste("amplicon", bundle$assay$amplicon_width, "bp"),
-    paste("discrimination", signif(bundle$assay$discrimination, 4))
+    paste("assay", bundle$assay_id),
+    paste("primers", bundle$sequences$AS_ref, "/", bundle$sequences$AS_alt,
+          "/", bundle$sequences$COM),
+    paste("verdict", bundle$source$design_verdict,
+          "tier", bundle$source$design_tier),
+    paste("panel", rel(panel_path))
   )
 )
 message("marker: ", rel(bundle_path))
 
-# --- verify ------------------------------------------------------------------
+# --- envelope and verification ----------------------------------------------
+crate_path <- sf_rocrate_write(run_file)
 checks <- sf_run_verify(run_file, stop_on_error = FALSE)
 print(checks, row.names = FALSE)
 if (any(!checks$ok)) {
   stop("run chain is broken; see the failed checks above", call. = FALSE)
 }
-cat("\nrun", run_id, "verified: export -> gwas -> marker\n")
+cat("\nrun", run_id, "verified: export -> gwas -> dossier -> marker\n")
 cat("export  ", rel(file.path(export_dir, "manifest.json")), "\n")
 cat("gwas    ", rel(gwas_out), "\n")
+cat("dossier ", rel(dossier_copy), "\n")
 cat("marker  ", rel(bundle_path), "\n")
+cat("crate   ", rel(crate_path), "\n")

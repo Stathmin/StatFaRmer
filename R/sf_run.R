@@ -2,10 +2,15 @@
 #
 # A run is a small JSON registry in results/runs/<run_id>/run.json. Each stage
 # writes its own JSON under stages/ and appends a summary to the registry:
-#   phenotype -> gwas -> marker
+#   phenotype -> gwas -> dossier -> marker
 # Every stage records the tool, its version, the date and the input/output files
 # with sha256, so `sf_run_verify()` can show a broken link instead of trusting
-# the filenames. No Shiny, no package conversion.
+# the filenames. The registry is the plain manifest; `R/sf_rocrate.R` publishes
+# the same facts as an RO-Crate 1.1 / PROV-O envelope. No Shiny, no package
+# conversion.
+
+# Default stage order for the full plant-to-primer chain.
+sf_run_stage_order <- c("phenotype", "gwas", "dossier", "marker")
 
 #' A path relative to the run root when it is inside it
 #' @param path File path.
@@ -123,8 +128,8 @@ sf_run_start <- function(project_dir, run_id, date = NULL, out = NULL,
 #' records.
 #'
 #' @param run_file Path to `run.json`.
-#' @param stage Stage name (`"phenotype"`, `"gwas"` or `"marker"` in the
-#'   plant-to-primer chain).
+#' @param stage Stage name (`"phenotype"`, `"gwas"`, `"dossier"` or `"marker"`
+#'   in the plant-to-primer chain).
 #' @param tool Tool that produced the stage.
 #' @param tool_version Version or commit of that tool.
 #' @param inputs Input files.
@@ -159,7 +164,7 @@ sf_run_add_stage <- function(run_file, stage, tool, tool_version, inputs,
     tool = tool, tool_version = tool_version, date = date
   )))
   present <- vapply(run$stages, function(x) x$stage, character(1))
-  expected <- c("phenotype", "gwas", "marker")
+  expected <- sf_run_stage_order
   run$stages <- run$stages[match(expected[expected %in% present], present)]
   sf_run_write(run, run_file)
   invisible(record)
@@ -186,11 +191,13 @@ sf_run_check_row <- function(stage, check, ok, detail = "") {
 #' links named.
 #'
 #' @param run_file Path to `run.json`.
-#' @param expected Expected stage order; defaults to the plant-to-primer chain.
+#' @param expected Expected stage order; defaults to the four-stage
+#'   plant-to-primer chain. Pass `c("phenotype", "gwas", "marker")` to verify a
+#'   legacy run that never had a dossier stage.
 #' @param stop_on_error Stop when any check fails.
 #' @return Data frame with `stage`, `check`, `ok` and `detail`.
 sf_run_verify <- function(run_file,
-                          expected = c("phenotype", "gwas", "marker"),
+                          expected = sf_run_stage_order,
                           stop_on_error = TRUE) {
   run <- sf_run_read(run_file)
   root <- run$root
@@ -291,6 +298,74 @@ sf_run_verify <- function(run_file,
       "phenotype", "manifest_run_id", found,
       if (found) run$run_id else "no phenotype manifest carries the run id"
     )
+  }
+
+  # Every JSON stage output must name the shared run id. The dossier copy is
+  # the one exception: it is the published Merovingen bytes, and its sidecar
+  # carries our run_id and the source hash instead.
+  for (stage in names(records)) {
+    record <- records[[stage]]
+    for (file in record$outputs) {
+      path <- as.character(file$path)
+      if (!grepl("\\.json$", path)) next
+      resolved <- if (grepl("^(/|[A-Za-z]:)", path)) path else file.path(root, path)
+      if (!file.exists(resolved)) next
+      meta <- tryCatch(
+        jsonlite::read_json(resolved, simplifyVector = FALSE),
+        error = function(e) NULL
+      )
+      if (is.null(meta) || is.null(meta$run_id)) next
+      if (identical(stage, "dossier") &&
+          !identical(basename(path), "provenance.json")) next
+      rows[[length(rows) + 1L]] <- sf_run_check_row(
+        stage, "artifact_run_id", identical(meta$run_id, run$run_id),
+        paste(path, "run_id", meta$run_id)
+      )
+    }
+  }
+
+  # The dossier sidecar must carry our run_id and hashes that match the copy.
+  dossier_stage <- records[["dossier"]]
+  if (!is.null(dossier_stage)) {
+    sidecars <- Filter(function(x) grepl("provenance\\.json$", x$path),
+                       dossier_stage$outputs)
+    if (!length(sidecars)) {
+      rows[[length(rows) + 1L]] <- sf_run_check_row(
+        "dossier", "dossier_sidecar", FALSE, "no provenance.json output"
+      )
+    }
+    copies <- Filter(function(x) grepl("dossier\\.json$", x$path),
+                     dossier_stage$outputs)
+    for (file in sidecars) {
+      path <- as.character(file$path)
+      resolved <- if (grepl("^(/|[A-Za-z]:)", path)) path else file.path(root, path)
+      if (!file.exists(resolved)) next
+      side <- jsonlite::read_json(resolved, simplifyVector = FALSE)
+      rows[[length(rows) + 1L]] <- sf_run_check_row(
+        "dossier", "dossier_run_id", identical(side$run_id, run$run_id),
+        paste(path, "run_id", side$run_id)
+      )
+      for (copy in copies) {
+        copy_path <- as.character(copy$path)
+        copy_resolved <- if (grepl("^(/|[A-Za-z]:)", copy_path)) copy_path else
+          file.path(root, copy_path)
+        if (!file.exists(copy_resolved)) next
+        actual <- digest::digest(file = copy_resolved, algo = "sha256")
+        same <- identical(actual, side$dossier_sha256) &&
+          identical(side$source_sha256, side$dossier_sha256)
+        rows[[length(rows) + 1L]] <- sf_run_check_row(
+          "dossier", "dossier_source_hash", same,
+          paste(copy_path, if (same) "matches source sha256" else
+            "does not match source sha256")
+        )
+      }
+    }
+  }
+
+  # The RO-Crate envelope must repeat the plain manifest hashes exactly.
+  crate <- file.path(dirname(run_file), "ro-crate-metadata.json")
+  if (file.exists(crate) && exists("sf_rocrate_checks", mode = "function")) {
+    rows[[length(rows) + 1L]] <- sf_rocrate_checks(run_file)
   }
 
   out <- do.call(rbind, rows)
