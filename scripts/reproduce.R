@@ -82,11 +82,15 @@ message("phenotype: ", rel(file.path(export_dir, "manifest.json")))
 # --- stage 2: GWAS locus + annotation ---------------------------------------
 loci_path <- file.path(gwas_dir, "results", "tables", "gwas-loci.tsv")
 annot_path <- file.path(gwas_dir, "results", "tables", "locus-annotation-v2.tsv")
+evidence_path <- file.path(gwas_dir, "results", "tables", "locus-evidence.tsv")
 if (!file.exists(loci_path)) {
   stop("GWAS locus table is missing: ", loci_path, call. = FALSE)
 }
 if (!file.exists(annot_path)) {
   stop("GWAS annotation table is missing: ", annot_path, call. = FALSE)
+}
+if (!file.exists(evidence_path)) {
+  stop("GWAS locus-evidence table is missing: ", evidence_path, call. = FALSE)
 }
 loci <- utils::read.delim(loci_path, check.names = FALSE,
                           stringsAsFactors = FALSE)
@@ -107,41 +111,47 @@ alt <- parts[[length(parts)]]
 ref <- parts[[length(parts) - 1L]]
 loci_sha <- digest::digest(file = loci_path, algo = "sha256")
 annot_sha <- digest::digest(file = annot_path, algo = "sha256")
+evidence <- sf_run_locus_evidence(evidence_path, locus_id)
+evidence_sha <- digest::digest(file = evidence_path, algo = "sha256")
 pick <- function(x) if (is.null(x)) NA else as.character(x)
 gwas_out <- file.path("results", "runs", run_id, "gwas-locus.tsv")
 dir.create(dirname(gwas_out), recursive = TRUE, showWarnings = FALSE)
+gwas_row <- data.frame(
+  run_id = run_id,
+  locus_id = locus_id,
+  set = locus$set,
+  trait = locus$trait,
+  index_snp = target_snp,
+  chr = locus$chr,
+  bp = locus$bp,
+  ref = ref,
+  alt = alt,
+  p = locus$p,
+  q = locus$q,
+  effect = locus$effect,
+  se = locus$se,
+  maf = locus$maf,
+  tier = locus$tier,
+  credible_set = pick(locus$credible_set),
+  genes = locus$genes,
+  nearest_gene = locus$nearest_gene,
+  gene_assembly = locus$gene_assembly,
+  annotation_status = pick(note$annotation_status),
+  gene_test_top_gene = pick(note$gene_test_top_gene),
+  gene_test_top_p = pick(note$gene_test_top_p),
+  pathway_status = pick(note$pathway_status),
+  source_table = rel(loci_path),
+  source_sha256 = loci_sha,
+  annotation_source = rel(annot_path),
+  annotation_sha256 = annot_sha,
+  stringsAsFactors = FALSE
+)
+gwas_row <- cbind(
+  gwas_row, evidence,
+  evidence_source = rel(evidence_path), evidence_sha256 = evidence_sha
+)
 utils::write.table(
-  data.frame(
-    run_id = run_id,
-    locus_id = locus_id,
-    set = locus$set,
-    trait = locus$trait,
-    index_snp = target_snp,
-    chr = locus$chr,
-    bp = locus$bp,
-    ref = ref,
-    alt = alt,
-    p = locus$p,
-    q = locus$q,
-    effect = locus$effect,
-    se = locus$se,
-    maf = locus$maf,
-    tier = locus$tier,
-    credible_set = pick(locus$credible_set),
-    genes = locus$genes,
-    nearest_gene = locus$nearest_gene,
-    gene_assembly = locus$gene_assembly,
-    annotation_status = pick(note$annotation_status),
-    gene_test_top_gene = pick(note$gene_test_top_gene),
-    gene_test_top_p = pick(note$gene_test_top_p),
-    pathway_status = pick(note$pathway_status),
-    source_table = rel(loci_path),
-    source_sha256 = loci_sha,
-    annotation_source = rel(annot_path),
-    annotation_sha256 = annot_sha,
-    stringsAsFactors = FALSE
-  ),
-  gwas_out, sep = "\t", quote = FALSE, row.names = FALSE
+  gwas_row, gwas_out, sep = "\t", quote = FALSE, row.names = FALSE
 )
 gwas_version <- tryCatch({
   sha <- system2("git", c("-C", gwas_dir, "rev-parse", "--short", "HEAD"),
@@ -151,11 +161,16 @@ gwas_version <- tryCatch({
 }, error = function(e) "GWASILIY@working-tree")
 sf_run_add_stage(
   run_file, "gwas", "GWASILIY", gwas_version,
-  inputs = c(file.path(export_dir, "manifest.json"), loci_path, annot_path),
+  inputs = c(file.path(export_dir, "manifest.json"), loci_path, annot_path,
+             evidence_path),
   outputs = gwas_out,
   notes = c(paste("locus", locus_id), paste("snv", target_snp),
             paste("source", rel(loci_path)),
-            paste("annotation", rel(annot_path)))
+            paste("annotation", rel(annot_path)),
+            paste("evidence", rel(evidence_path)),
+            paste("h2_locus", evidence$h2_locus),
+            paste("credible_set", evidence$cs_source),
+            paste("replication", evidence$replication_status))
 )
 message("gwas: ", rel(gwas_out), "  (", locus_id, ")")
 

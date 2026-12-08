@@ -1,8 +1,8 @@
 {
-  "task": "S4 sort the project-manifest file list in the C locale",
-  "metric": "locale-invariant manifests (same JSON bytes under C and en_US.UTF-8)",
+  "task": "I2 carry and hash-pin GWASILIY locus evidence in the run's GWAS stage",
+  "metric": "cited locus-evidence fields in the run-scoped GWAS stage (of 8)",
   "baseline": 0,
-  "after": 1,
-  "delta": 1,
+  "after": 8,
+  "delta": 8,
   "verdict": "gain"
 }

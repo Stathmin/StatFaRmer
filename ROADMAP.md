@@ -3,6 +3,31 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## SF-I2-EVIDENCE — run carries the published locus evidence (2026-12-09)
+
+**Status: done (2026-12-09).** Owner: roadmap worker.
+
+G1 (`GWASILIY::locus_evidence_table()`) publishes `locus-evidence.tsv`, but the
+I2 four-stage run still projected only `gwas-loci.tsv` plus the annotation, so
+the dossier and case study cited evidence the registry never carried.
+
+- Change: `R/sf_run.R` adds `sf_run_locus_evidence()`; `scripts/reproduce.R`
+  joins eight cited fields (`h2_locus`, `cs_source`, `cs_size`, `cs_pip`,
+  `replication_status`, `validate_scan`, `validate_n_years`, `loo_status`) into
+  the run-scoped `gwas-locus.tsv` and records `evidence_source` plus
+  `evidence_sha256`. The table is a stage input, so verification hashes it.
+- Test: `tests/testthat/test-sf-run.R` pins the join, the field set, and the
+  missing-locus and missing-table errors.
+- Evidence: `docs/metrics/roadmap-2026-12-09-i2-evidence.md`; `signal.json`.
+- Result: cited evidence fields in the run's GWAS stage 0/8 → 8/8; columns
+  27 → 37; chain verifies with the upstream evidence hash `2ccfa121…`; same
+  `run_id` rerun gives the same `gwas-locus.tsv` sha256; full suite 340 pass.
+
+Acceptance: the run's GWAS stage carries the eight cited evidence fields with
+the source hash; a missing or changed evidence table fails verification;
+`./scripts/reproduce.sh` still verifies all four stages; full
+`Rscript tests/testthat.R` green.
+
 ## SF-S4-LOCALE — locale-independent project manifest (2026-12-09)
 
 **Status: done (2026-12-09).** Owner: roadmap worker.

@@ -1,0 +1,8 @@
+{
+  "task": "I2 carry and hash-pin GWASILIY locus evidence in the run's GWAS stage",
+  "metric": "cited locus-evidence fields in the run-scoped GWAS stage (of 8)",
+  "baseline": 0,
+  "after": 8,
+  "delta": 8,
+  "verdict": "gain"
+}

@@ -203,6 +203,29 @@ test_that("a stage that does not consume the upstream output fails", {
   expect_false(link$ok)
 })
 
+test_that("locus evidence is joined by locus id and pinned by hash", {
+  root <- tempfile("sf-run-")
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+  dir.create(root, recursive = TRUE)
+  evidence <- file.path(root, "locus-evidence.tsv")
+  writeLines(
+    c(paste(c("locus_id", sf_run_evidence_fields), collapse = "\t"),
+      paste(c("all:trait:L03", "0.1000888", "none", "NA", "NA",
+              "validated_some", "dense", "3", "not_estimable"),
+            collapse = "\t")),
+    evidence
+  )
+
+  row <- sf_run_locus_evidence(evidence, "all:trait:L03")
+  expect_equal(names(row), sf_run_evidence_fields)
+  expect_equal(row$h2_locus, 0.1000888)
+  expect_equal(row$replication_status, "validated_some")
+  expect_error(sf_run_locus_evidence(evidence, "all:trait:L99"),
+               "no row for locus")
+  expect_error(sf_run_locus_evidence(file.path(root, "missing.tsv"), "x"),
+               "locus-evidence table is missing")
+})
+
 test_that("run ids are single tokens", {
   root <- tempfile("sf-run-")
   on.exit(unlink(root, recursive = TRUE), add = TRUE)

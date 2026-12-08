@@ -12,6 +12,13 @@
 # Default stage order for the full plant-to-primer chain.
 sf_run_stage_order <- c("phenotype", "gwas", "dossier", "marker")
 
+# GWASILIY locus-evidence facts the run carries beside the locus row. These are
+# the columns the dossier and the case study cite, not a copy of the table.
+sf_run_evidence_fields <- c(
+  "h2_locus", "cs_source", "cs_size", "cs_pip", "replication_status",
+  "validate_scan", "validate_n_years", "loo_status"
+)
+
 #' A path relative to the run root when it is inside it
 #' @param path File path.
 #' @param root Run root.
@@ -51,6 +58,37 @@ sf_run_files <- function(paths, root = ".") {
     }, character(1)),
     stringsAsFactors = FALSE
   )
+}
+
+#' One locus-evidence row for a run stage
+#'
+#' Reads the published GWASILIY `locus-evidence.tsv` and returns the cited
+#' evidence columns for one locus. A missing table, a missing column or a
+#' missing locus stops the run, so the stage cannot fall back to the weaker
+#' locus table without saying so.
+#'
+#' @param evidence_file Path to `locus-evidence.tsv`.
+#' @param locus_id Locus identifier.
+#' @param fields Evidence columns to carry; defaults to
+#'   `sf_run_evidence_fields`.
+#' @return One-row data frame of `fields`.
+sf_run_locus_evidence <- function(evidence_file, locus_id,
+                                  fields = sf_run_evidence_fields) {
+  if (!file.exists(evidence_file)) {
+    stop("locus-evidence table is missing: ", evidence_file, call. = FALSE)
+  }
+  tab <- utils::read.delim(evidence_file, check.names = FALSE,
+                           stringsAsFactors = FALSE)
+  absent <- setdiff(c("locus_id", fields), names(tab))
+  if (length(absent)) {
+    stop("locus-evidence table is missing columns: ",
+         paste(absent, collapse = ", "), call. = FALSE)
+  }
+  row <- tab[tab$locus_id == locus_id, , drop = FALSE]
+  if (!nrow(row)) {
+    stop("locus-evidence table has no row for locus ", locus_id, call. = FALSE)
+  }
+  row[1L, fields, drop = FALSE]
 }
 
 #' Check and normalise a run identifier
