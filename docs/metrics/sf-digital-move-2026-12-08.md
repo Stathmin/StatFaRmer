@@ -106,15 +106,16 @@ Run on 2026-12-08 in the isolated GWASILIY worktree
   `4669fa1`. That is plot-gallery drift in a concurrent writer's worktree, not a
   digital-phenotype failure. Skips: Beagle jar absent and the interim digital
   table absent from this worktree.
-- GWASILIY gate: `make check R='...'` -> lintr clean, ruff clean, code graph
-  3,508 nodes / 7,539 edges, roxygen parameter and cross-reference contracts
-  green, documentation citations green, README module map green, every
-  `docs/pipeline.md` target exists. The remaining `make check` failures are
-  artifact checks only: the isolated worktree has no `results/` or `data/raw/`,
-  so six foreign `data/metrics/*.tsv` files differ in size from the cached
-  target record and 23 raw inputs are absent. No code, lint, roxygen or
-  documentation rule fails; a checkout with the full data and a rebuilt
-  `results/` tree is required to run those artifact rules.
+- GWASILIY gate: `GWAS_GATE_NO_ARTIFACTS=1 make check R='...'` ->
+  `graphify gate: 0 failure(s), 0 warning(s)` and the plot contract reports
+  `[ .. ] plot contract skipped: no artifacts`. The clean-checkout mode is the
+  repository's CI mode: lintr and ruff are clean, the code graph, roxygen
+  parameter and cross-reference contracts, seed/subset/dependency contracts,
+  documentation citations, ADR/tracker links, README module map, hand-roll
+  registry and every `docs/pipeline.md` target all pass. Plain `make check`
+  without that flag cannot run the artifact rules in this worktree because
+  `results/` and `data/raw/` are gitignored and absent; it reports size drift
+  on foreign `data/metrics/*.tsv` files and missing raw artifacts only.
 
 The targeted GWASILIY files were also run directly:
 `test-digital.R` -> `[ FAIL 0 | WARN 6 | SKIP 1 | PASS 366 ]` and
