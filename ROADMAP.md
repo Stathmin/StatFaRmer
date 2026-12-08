@@ -32,3 +32,38 @@ source of truth and publishes the S1 export consumed by GWASILIY.
 
 Acceptance: export reads in GWASILIY; counts match the current digital targets;
 old branch deleted; CI/check green.
+
+## SF-S1-GWAS-EXPORT — tidy GWAS phenotype contract (2026-12-08)
+
+**Status: done (2026-12-08).** Owner: worker S1.
+
+Publish the general (non-digital) phenotype contract consumed by GWASILIY:
+one call turns a processed StatFaRmer project into a tidy CSV plus a
+checksummed manifest, with no Shiny and no manual reassembly on the consumer
+side.
+
+- Code: `R/sf_export_gwas.R`; contract documented in
+  `docs/phenotype-export.md`.
+- Call: `sf_export_gwas(project_dir, out_dir, run_id = NULL,
+  version = "1.0.0", traits = NULL)`.
+- Output: `<out_dir>/phenotypes.csv` with exactly
+  `run_id, schema_version, unit, trait, time, value`, one row per plant unit ×
+  trait × measurement time, sorted by `unit`, `trait`, `time`; `time` is
+  ISO-8601 UTC from `timestamp_group` (fallback `timestamp`, then
+  `dbscan_cluster`).
+- Manifest: `<out_dir>/manifest.json` with `run_id`, `version`, contract and
+  producer labels, `filters` (trait source, trait count, time column, config
+  processing/outlier settings), `units` (trait → measurement unit), `counts`
+  and `files` (`path`, `rows`, `bytes`, `sha256` of `phenotypes.csv`).
+- Determinism: no timestamp field; the same inputs and `run_id` produce the
+  same CSV bytes, the same manifest bytes and the same hash.
+- Consumer: GWASILIY `R/sf_phenotype_export.R`
+  (`sf_read_phenotype_export()`) reads the CSV as written and only validates the
+  six contract columns.
+
+Acceptance: exact six-column contract; row count equals the unit × trait × time
+keys present (a full grid on the mini fixture); manifest `sha256` matches the
+CSV; units cover every exported trait; round-trip and byte-stability tests pass;
+a real `data/project_NO3` export reads through the GWASILIY reader; full
+`Rscript tests/testthat.R` green. Evidence:
+`docs/metrics/s1-export-2026-12-08.md`.

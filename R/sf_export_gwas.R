@@ -21,9 +21,10 @@ sf_export_metadata_cols <- function() {
 #' @return Data frame with `trait` and `unit`.
 sf_trait_units <- function(traits) {
   unit <- rep("unitless", length(traits))
-  unit[grepl("_mm2_mm2$", traits)] <- "ratio"
   unit[grepl("_mm3$", traits)] <- "mm^3"
   unit[grepl("_mm2$", traits)] <- "mm^2"
+  # Most specific suffix last: "_mm2_mm2" also matches "_mm2$".
+  unit[grepl("_mm2_mm2$", traits)] <- "ratio"
   unit[grepl("_mm$", traits)] <- "mm"
   unit[grepl("_percent$", traits)] <- "percent"
   unit[grepl("angle$", traits)] <- "degree"

@@ -55,10 +55,43 @@ test_that("sf_export_gwas writes the tidy contract and a checksummed manifest", 
 
   expect_equal(manifest$run_id, "sf-test")
   expect_equal(manifest$version, "1.0.0")
+  expect_equal(manifest$contract, "S1 tidy phenotype export")
+  expect_equal(manifest$producer, "StatFaRmer::sf_export_gwas")
+  expect_equal(manifest$filters$trait_source, "numeric")
+  expect_equal(manifest$filters$n_traits, 2L)
+  expect_equal(manifest$filters$time_column, "timestamp_group")
+  expect_equal(manifest$counts$observations, 8L)
+  expect_equal(manifest$counts$units, 2L)
+  expect_equal(manifest$counts$traits, 2L)
+  expect_equal(manifest$counts$times, 2L)
+  expect_setequal(names(manifest$units), unique(tidy$trait))
   expect_equal(manifest$units$height_mm, "mm")
   expect_equal(manifest$units$ndvi_average, "unitless")
+  expect_equal(manifest$files[[1L]]$rows, 8L)
   expect_equal(manifest$files[[1L]]$sha256,
                digest::digest(file = csv, algo = "sha256"))
+
+  # Round-trip: the ISO-8601 time column parses without a manual rebuild.
+  parsed_time <- as.POSIXct(
+    tidy$time, format = "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"
+  )
+  expect_false(anyNA(parsed_time))
+  expect_equal(
+    sort(unique(parsed_time)),
+    as.POSIXct(c("2024-01-01 10:00:00", "2024-01-02 10:00:00"), tz = "UTC")
+  )
+})
+
+test_that("trait units follow the documented suffix contract", {
+  traits <- c(
+    "leaf_area_index_mm2_mm2", "digital_biomass_mm3", "leaf_area_mm2",
+    "height_mm", "greenness_bin0_percent", "leaf_angle", "ndvi_average"
+  )
+  units <- sf_trait_units(traits)
+  expect_equal(
+    units$unit,
+    c("ratio", "mm^3", "mm^2", "mm", "percent", "degree", "unitless")
+  )
 })
 
 test_that("sf_export_gwas is byte-stable for unchanged inputs and run id", {
@@ -71,8 +104,11 @@ test_that("sf_export_gwas is byte-stable for unchanged inputs and run id", {
   sf_export_gwas(proj, first, run_id = "sf-test")
   sf_export_gwas(proj, second, run_id = "sf-test")
 
-  expect_equal(
-    digest::digest(file = file.path(first, "phenotypes.csv"), algo = "sha256"),
-    digest::digest(file = file.path(second, "phenotypes.csv"), algo = "sha256")
-  )
+  for (name in c("phenotypes.csv", "manifest.json")) {
+    expect_equal(
+      digest::digest(file = file.path(first, name), algo = "sha256"),
+      digest::digest(file = file.path(second, name), algo = "sha256"),
+      info = name
+    )
+  }
 })
