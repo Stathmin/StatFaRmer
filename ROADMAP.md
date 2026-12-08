@@ -3,6 +3,46 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## S-ICC-UNBALANCED — REML/bootstrap ICC on unbalanced scans (2026-12-08)
+
+**Status: done (2026-12-08).** Owner: worker S-ICC-UNBALANCED.
+
+S2 drops every plant that misses one of the selected scans and has no committed
+unbalanced fixture. Add a REML mixed-model ICC that keeps single-scan plants and
+a parametric-bootstrap interval, then compare it with `psych::ICC()` on the same
+trait × date rows.
+
+- Code: `R/sf_repeatability_reml.R`; call
+  `sf_repeatability_reml(project_dir, traits = NULL, out = NULL, scans = NULL,
+  boot = 100L, seed = 1L)`.
+- Estimator: `lme4::lmer(value ~ 1 + (1 | unit) + (1 | scan))` per trait × date;
+  `ICC = var_unit / (var_unit + var_scan + var_resid)`; `scans = NULL` uses every
+  available scan.
+- Interval: percentile parametric bootstrap through `lme4::bootMer()` with a
+  fixed seed. A singular or non-converged fit, or `boot = 0`, yields `NA` bounds,
+  never a fabricated finite interval.
+- Contract: same six columns as `sf_repeatability()`: `trait, date, ICC, lower,
+  upper, n`; `n` counts distinct units with at least one non-missing observation,
+  so single-scan units are not silently dropped.
+- Fixture: `tests/testthat/fixtures/icc-unbalanced/` — 8 units × 2 dates with
+  3-, 2- and 1-scan units, one committed test.
+- Evidence: `docs/metrics/s-icc-unbalanced-2026-12-08.md` — NO3 comparison on
+  keys estimable by both estimators, the 56 not-estimable S2 keys, maximum and
+  median disagreement, a known-ICC simulation for CI coverage, and exact
+  commands.
+
+Acceptance: `sf_repeatability()` output is unchanged; REML counts all units with
+any scan; the fixture proves psych drops incomplete units while REML does not;
+bootstrap bounds are finite only when the fit supports them; CI coverage is
+reported; full `Rscript tests/testthat.R` green.
+
+Result: 560/560 NO3 keys estimable by both estimators; `|REML - psych|` median
+0, maximum 0.0541, 21 keys above 0.01 and one above 0.05; 308 rows gain
+incomplete units under REML; fixture date 2 is `NA` for psych (`n = 2`) and
+finite with `n = 8` under REML. Bootstrap coverage was 0.87 on 76 finite
+intervals in a 100-replicate known-ICC simulation. Full suite 322 pass, 1 skip,
+3 warnings. Evidence: `docs/metrics/s-icc-unbalanced-2026-12-08.md`.
+
 ## S-CHORE — untracked results and clean tree (2026-12-08)
 
 **Status: done (2026-12-08).** Owner: worker S-CHORE.
