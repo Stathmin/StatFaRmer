@@ -23,3 +23,13 @@ sf_source_common <- function(name, envir = parent.frame()) {
 sf_fixture_path <- function(...) {
   testthat::test_path("fixtures", ...)
 }
+
+#' Source a repo-root R/ file into a test without attaching packages.
+#' @param name File name under R/ (e.g. "sf_export_gwas.R")
+sf_source_r <- function(name) {
+  path <- file.path(sf_repo_root(), "R", name)
+  if (!file.exists(path)) {
+    stop("Missing R file: ", path, call. = FALSE)
+  }
+  sys.source(path, envir = parent.frame())
+}

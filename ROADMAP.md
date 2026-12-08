@@ -14,8 +14,8 @@ source of truth and publishes the S1 export consumed by GWASILIY.
 
 - Data: `data/digital-gwas-2025-07-14/` (copied from GWASILIY
   `data/interim/digital/project_2025-07-14_b51-91_soy`, gitignored).
-- Code: `R/digital_phenotype.R`; CLI `scripts/sf_export_gwas.R`.
-- Contract: `sf_export_gwas()` writes tidy `unit × trait × time × value`, the
+- Code: `R/digital_phenotype.R`; CLI `scripts/sf_export_digital.R`.
+- Contract: `sf_export_digital()` writes tidy `unit × trait × time × value`, the
   cultivar curves, trait units and a checksummed manifest with `run_id` and
   schema version.
 - Consumer: GWASILIY reads the export through `R/sf_digital_export.R`; the moved

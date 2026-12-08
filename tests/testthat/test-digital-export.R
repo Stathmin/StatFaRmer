@@ -87,7 +87,7 @@ test_that("export tables and manifest roundtrip", {
   out <- tempfile("sf-digital-export-")
   on.exit(unlink(out, recursive = TRUE), add = TRUE)
 
-  manifest <- sf_export_gwas_tables(
+  manifest <- sf_export_digital_tables(
     traits, curves, units, out, run_id = "test-run", version = "1.0.0"
   )
   expect_equal(manifest$counts$observations, 36L)

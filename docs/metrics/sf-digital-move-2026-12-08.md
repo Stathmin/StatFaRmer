@@ -19,7 +19,7 @@ boundary, not a second phenotype path.
 
 - Input: `data/digital-gwas-2025-07-14/project_2025-07-14_b51-91_soy`
   (gitignored copy of GWASILIY `data/interim/digital/project_2025-07-14_b51-91_soy`).
-- Producer: `R/digital_phenotype.R`, CLI `scripts/sf_export_gwas.R`.
+- Producer: `R/digital_phenotype.R`, CLI `scripts/sf_export_digital.R`.
 - Export: `/tmp/opencode/sf-digital-export`, run id `sf-digital-2026-12-08`,
   schema `1.0.0`.
 - Files: `digital-observations.tsv.gz`, `digital-curves.tsv.gz`,
@@ -135,7 +135,7 @@ The targeted GWASILIY files were also run directly:
   field/Belgorod branches are outside the glasshouse S1 contract. They remain
   GWASILIY-only.
 - The export directory is gitignored. A fresh GWASILIY clone must run
-  `Rscript scripts/sf_export_gwas.R …` (or set `SF_DIGITAL_EXPORT`) before
+  `Rscript scripts/sf_export_digital.R …` (or set `SF_DIGITAL_EXPORT`) before
   `tar_make()`.
 - PCA axes may differ in sign from the cached target; this is expected and does
   not change GWAS results.

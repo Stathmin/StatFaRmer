@@ -595,7 +595,7 @@ sf_digital_trait_units <- function(planteye_csv) {
 #' @param version Export schema version.
 #' @param source_project Human-readable source label.
 #' @return Manifest list, invisibly.
-sf_export_gwas_tables <- function(traits, curves, units, out_dir, run_id, version,
+sf_export_digital_tables <- function(traits, curves, units, out_dir, run_id, version,
                                   source_project = "project_2025-07-14_b51-91_soy") {
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   qc <- sf_digital_qc(traits, curves)
@@ -674,7 +674,7 @@ sf_export_gwas_tables <- function(traits, curves, units, out_dir, run_id, versio
     schema_version = version,
     contract = "S1 digital phenotype export",
     created_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
-    producer = "StatFaRmer::sf_export_gwas",
+    producer = "StatFaRmer::sf_export_digital",
     source_project = source_project,
     year = attr(traits, "year"),
     counts = list(
@@ -741,7 +741,7 @@ sf_export_gwas_tables <- function(traits, curves, units, out_dir, run_id, versio
 #' @param version Export schema version.
 #' @param aliases Optional cultivar alias CSV.
 #' @return Manifest list, invisibly.
-sf_export_gwas <- function(project_dir, out_dir, run_id = NULL, version = "1.0.0",
+sf_export_digital <- function(project_dir, out_dir, run_id = NULL, version = "1.0.0",
                            aliases = file.path("config", "digital-cultivar-aliases.csv")) {
   find_one <- function(pattern) {
     hit <- list.files(project_dir, pattern = pattern, full.names = TRUE)
@@ -765,14 +765,14 @@ sf_export_gwas <- function(project_dir, out_dir, run_id = NULL, version = "1.0.0
       "sf-digital-", format(Sys.time(), "%Y%m%dT%H%M%SZ", tz = "UTC")
     )
   }
-  sf_export_gwas_tables(
+  sf_export_digital_tables(
     traits, curves, units, out_dir, run_id, version,
     source_project = basename(project_dir)
   )
 }
 
 #' Read a StatFaRmer digital export
-#' @param export_dir Directory written by [sf_export_gwas()].
+#' @param export_dir Directory written by [sf_export_digital()].
 #' @return List with `observations`, `curves`, `units` and `manifest`.
 sf_read_gwas_export <- function(export_dir) {
   manifest_path <- file.path(export_dir, "manifest.json")
