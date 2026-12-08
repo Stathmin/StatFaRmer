@@ -1,0 +1,8 @@
+{
+  "task": "S4 sort the project-manifest file list in the C locale",
+  "metric": "locale-invariant manifests (same JSON bytes under C and en_US.UTF-8)",
+  "baseline": 0,
+  "after": 1,
+  "delta": 1,
+  "verdict": "gain"
+}

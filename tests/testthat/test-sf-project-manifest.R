@@ -62,6 +62,35 @@ test_that("a second manifest run on unchanged inputs is byte-identical", {
   expect_equal(first$files, second$files)
 })
 
+test_that("project manifest file order and hash are locale-independent", {
+  root <- tempfile("sf-manifest-")
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+  proj <- .sf_manifest_project(root)
+  # Case sorts differently under C and en_US collation.
+  writeLines("x", file.path(proj, "Zeta.csv"))
+  writeLines("x", file.path(proj, "alpha.csv"))
+
+  original <- Sys.getlocale("LC_COLLATE")
+  on.exit(Sys.setlocale("LC_COLLATE", original), add = TRUE)
+
+  Sys.setlocale("LC_COLLATE", "C")
+  c_manifest <- sf_project_manifest(
+    proj, out = file.path(root, "c.json"), run_id = "sf-run"
+  )
+  expect_equal(
+    c_manifest$files$path,
+    sort(c_manifest$files$path, method = "radix")
+  )
+
+  other <- suppressWarnings(Sys.setlocale("LC_COLLATE", "en_US.UTF-8"))
+  skip_if(!nzchar(other), "en_US.UTF-8 collation unavailable")
+  sf_project_manifest(proj, out = file.path(root, "en.json"), run_id = "sf-run")
+  expect_equal(
+    digest::digest(file = file.path(root, "c.json"), algo = "sha256"),
+    digest::digest(file = file.path(root, "en.json"), algo = "sha256")
+  )
+})
+
 test_that("project manifest writes one documented JSON output", {
   root <- tempfile("sf-manifest-")
   on.exit(unlink(root, recursive = TRUE), add = TRUE)

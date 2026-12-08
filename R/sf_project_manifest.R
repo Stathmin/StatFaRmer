@@ -51,7 +51,8 @@ sf_project_manifest <- function(project_dir, out = NULL, run_id = NULL) {
     )
   }
 
-  paths <- sort(list.files(project_dir, full.names = FALSE))
+  paths <- sort(list.files(project_dir, full.names = FALSE),
+                method = "radix")
   files <- data.frame(
     path = paths,
     bytes = unname(file.info(file.path(project_dir, paths))$size),

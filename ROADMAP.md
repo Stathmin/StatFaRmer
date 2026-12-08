@@ -3,6 +3,30 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## SF-S4-LOCALE — locale-independent project manifest (2026-12-09)
+
+**Status: done (2026-12-09).** Owner: roadmap worker.
+
+S4 promises byte-identical manifests on unchanged inputs, but the file list was
+ordered with `sort()` under the session's `LC_COLLATE`; the S1-locale evidence
+recorded that residual risk without a measured case. A project whose file names
+differ only by case (`Zeta.csv` vs `alpha.csv`) produced two different JSON
+bytes and `sha256` under `C` and `en_US.UTF-8`.
+
+- Change: `R/sf_project_manifest.R` sorts the file list with
+  `method = "radix"` (C collation), the same rule S1 uses for export rows.
+- Test: `tests/testthat/test-sf-project-manifest.R` pins the C-locale file order
+  and writes the manifest under `C` and `en_US.UTF-8` with one `run_id`,
+  asserting equal `sha256`.
+- Evidence: `docs/metrics/roadmap-2026-12-09.md`; `signal.json`.
+- Result: locale-invariant manifests 0/1 → 1/1 on the collation-sensitive
+  fixture; both real projects produce the same manifest bytes as before the
+  change, so no published hash moves.
+
+Acceptance: both locales produce the same manifest bytes and `sha256`; file
+order equals `sort(..., method = "radix")`; real-project manifests unchanged;
+full `Rscript tests/testthat.R` green.
+
 ## SF-I2-FULL — four-stage provenance crate (2026-12-08)
 
 **Status: done (2026-12-08).** Owner: worker C-I2-FULL.

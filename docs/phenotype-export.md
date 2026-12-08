@@ -114,7 +114,9 @@ rerun command). It records:
 - `files`: every file in the project directory with `bytes` and `sha256`.
 
 No timestamp is stored, so a second run on unchanged inputs reproduces the same
-file hashes; with the same `run_id` the JSON is byte-identical.
+file hashes; with the same `run_id` the JSON is byte-identical. The file list is
+sorted with `method = "radix"` (C collation), so the JSON bytes do not depend on
+the machine's `LC_COLLATE`.
 
 ## I2 `sf_run_*()` — one run_id from phenotype to primer
 
