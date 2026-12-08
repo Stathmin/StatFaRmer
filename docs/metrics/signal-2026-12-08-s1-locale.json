@@ -1,0 +1,8 @@
+{
+  "task": "S1 sort export rows in the C locale",
+  "metric": "locale-invariant exports (CSV and manifest identical under C and en_US.UTF-8)",
+  "baseline": 0,
+  "after": 2,
+  "delta": 2,
+  "verdict": "gain"
+}

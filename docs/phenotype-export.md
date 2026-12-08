@@ -48,7 +48,8 @@ name (`_mm3` → `mm^3`, `_mm2` → `mm^2`, `_mm2_mm2` → `ratio`, `_mm` → `m
 | `files` | Array with `path`, `rows`, `bytes`, `sha256` of `phenotypes.csv` |
 
 The manifest has no timestamp field, so the same inputs and `run_id` produce the
-same CSV bytes and the same `sha256`.
+same CSV bytes and the same `sha256`. Rows are sorted with `method = "radix"`
+(C collation), so the bytes do not depend on the machine's `LC_COLLATE`.
 
 GWASILIY reads this CSV through `R/sf_phenotype_export.R`
 (`sf_read_phenotype_export(path)`); a fixture copy of an actual export is tested

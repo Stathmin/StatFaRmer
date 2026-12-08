@@ -209,3 +209,26 @@ the same inputs.
 Acceptance: two runs on unchanged inputs produce the same manifest bytes and
 hashes; `filters`, `packages` and the file hashes are present; full
 `Rscript tests/testthat.R` green.
+
+## SF-S1-LOCALE-DETERMINISM — locale-independent export bytes (2026-12-08)
+
+**Status: done (2026-12-08).** Owner: roadmap worker.
+
+S1 promises that the same inputs and `run_id` give the same CSV and manifest
+bytes, but rows were sorted with `order()` under the session's `LC_COLLATE`.
+Two exports of `data/project_NO3` with the same `run_id` under `C` and
+`en_US.UTF-8` produced different bytes although the rows were identical as a
+multiset, so the manifest `sha256` and the I2 registry hashes did not travel
+across machines.
+
+- Change: `R/sf_export_gwas.R` sorts rows with `order(..., method = "radix")`,
+  which sorts in the C locale. One ordering rule, no new field.
+- Test: `tests/testthat/test-sf-export-gwas.R` pins the C-locale row order and
+  exports under `C` and `en_US.UTF-8` with the same `run_id`, asserting equal
+  `sha256` for `phenotypes.csv` and `manifest.json`.
+- Evidence: `docs/metrics/roadmap-2026-12-08.md`; `signal.json`.
+- Result: locale-invariant exports 0/2 → 2/2; 122,232 lines reordered, none
+  changed; `scripts/reproduce.sh` re-verifies export → gwas → marker.
+
+Acceptance: both locales produce byte-identical CSV and manifest; row order
+equals `order(..., method = "radix")`; full suite green.

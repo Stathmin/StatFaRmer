@@ -112,3 +112,41 @@ test_that("sf_export_gwas is byte-stable for unchanged inputs and run id", {
     )
   }
 })
+
+test_that("sf_export_gwas row order and hash are locale-independent", {
+  root <- tempfile("sf-export-")
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+  proj <- .sf_mini_project(root)
+  table_path <- file.path(proj, "project_mini_merged_table.rds")
+  df <- readRDS(table_path)
+  # Case and punctuation sort differently under C and en_US collation.
+  df$unit <- c("B1", "a1", "A1", "b_1")
+  saveRDS(df, table_path)
+
+  original <- Sys.getlocale("LC_COLLATE")
+  on.exit(Sys.setlocale("LC_COLLATE", original), add = TRUE)
+
+  Sys.setlocale("LC_COLLATE", "C")
+  c_dir <- file.path(root, "c")
+  sf_export_gwas(proj, c_dir, run_id = "sf-test")
+
+  tidy <- utils::read.csv(
+    file.path(c_dir, "phenotypes.csv"), stringsAsFactors = FALSE
+  )
+  expect_equal(
+    order(tidy$unit, tidy$trait, tidy$time, method = "radix"),
+    seq_len(nrow(tidy))
+  )
+
+  other <- suppressWarnings(Sys.setlocale("LC_COLLATE", "en_US.UTF-8"))
+  skip_if(!nzchar(other), "en_US.UTF-8 collation unavailable")
+  en_dir <- file.path(root, "en")
+  sf_export_gwas(proj, en_dir, run_id = "sf-test")
+  for (name in c("phenotypes.csv", "manifest.json")) {
+    expect_equal(
+      digest::digest(file = file.path(c_dir, name), algo = "sha256"),
+      digest::digest(file = file.path(en_dir, name), algo = "sha256"),
+      info = name
+    )
+  }
+})

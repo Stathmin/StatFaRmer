@@ -1,8 +1,8 @@
 {
-  "task": "S2 keep one row per trait x date, NA for not estimable",
-  "metric": "trait x date keys with an explicit repeatability verdict (of 616)",
-  "baseline": 560,
-  "after": 616,
-  "delta": 56,
+  "task": "S1 sort export rows in the C locale",
+  "metric": "locale-invariant exports (CSV and manifest identical under C and en_US.UTF-8)",
+  "baseline": 0,
+  "after": 2,
+  "delta": 2,
   "verdict": "gain"
 }

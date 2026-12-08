@@ -132,7 +132,10 @@ sf_export_gwas <- function(project_dir, out_dir, run_id = NULL,
     long[, c("unit", "trait", "time", "value")],
     stringsAsFactors = FALSE
   )
-  long <- long[order(long$unit, long$trait, long$time), , drop = FALSE]
+  # radix sorts in the C locale, so the row order and the hash do not depend on
+  # the LC_COLLATE of the machine that runs the export.
+  long <- long[order(long$unit, long$trait, long$time, method = "radix"), ,
+               drop = FALSE]
   row.names(long) <- NULL
 
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
