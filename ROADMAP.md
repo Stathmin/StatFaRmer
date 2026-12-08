@@ -98,3 +98,35 @@ technical scans with a 95% confidence interval.
 Acceptance: exact six-column contract; unique trait × date keys; every ICC and
 both bounds finite with `lower <= ICC <= upper`; NO3 produces a non-empty table;
 full `Rscript tests/testthat.R` green.
+
+## SF-S3-QC-REPORT — QC report per project (2026-12-08)
+
+**Status: done (2026-12-08).** Owner: worker S3.
+
+Render one HTML quality-control report per project from the processed merged
+table: missingness, outliers, method drift and the filters used.
+
+- Code: `R/sf_qc_report.R`; call
+  `sf_qc_report(project_dir, out_file = NULL, title = NULL)`.
+- Default output: `results/reports/qc-<project>.html`; generated Rmd rendered
+  with `rmarkdown::render()`.
+- Missingness: per trait — rows, missing values, percent; per date — rows,
+  missing trait cells, percent.
+- Outliers: robust z score `|z| > 3` from the trait median and MAD, with counts
+  and percent per trait.
+- Method drift: per trait × date missing-value share and outlier share; a date is
+  flagged when either share moves more than 25 percentage points from that
+  trait's median share across dates. The config's declared method switches are
+  listed as filters.
+- Filters: project, trait source, `outlier_method`, `use_iqr`, `use_logit`,
+  `tech_agg`, `iqr_factors`, outlier threshold, drift threshold.
+- Reuse: reads the wizard-produced `<project>_merged_table.rds` and
+  `config.json`; no new UI, parser, Shiny module or package conversion.
+- Evidence: `docs/metrics/s3-qc-2026-12-08.md` — rendered reports on
+  `data/project_NO3` (3,915 rows, 234 units, 14 dates, 44 traits) and
+  `data/project_soy_2024-05` (1,020 rows, 204 units, 5 dates, 62 traits),
+  table counts recomputed from the merged tables, and the full test suite.
+
+Acceptance: both project reports render; each names missingness, outliers, method
+drift and the filters; table numbers match the merged-table diagnostics; full
+`Rscript tests/testthat.R` green.
