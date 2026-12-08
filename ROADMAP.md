@@ -110,21 +110,44 @@ technical scans with a 95% confidence interval.
 - Scope and filters: trait list from `config.json`
   (`outlier_detection$outlier_detection_variables`); raw scans restricted to the
   unit × date keys retained in `<project>_merged_table.rds`; units missing a
-  scan are dropped; a trait × date is reported only with at least three
-  complete units and positive variance.
+  scan are dropped; an estimable trait × date needs at least three complete
+  units and positive variance. Every other configured trait × date stays in the
+  table with `NA` ICC/bounds and its complete-unit count.
 - Output: exactly `trait, date, ICC, lower, upper, n`; one row per trait × date,
   `n` = complete units; optional TSV through `out`.
 - Tests: `tests/testthat/test-sf-repeatability.R` (balanced synthetic fixture,
   exact columns, finite CI, real `data/project_NO3`). The unbalanced path
   (incomplete units dropped, dates with fewer than three complete units omitted)
   is checked by the ad-hoc command recorded in the evidence file.
-- Evidence: `docs/metrics/s2-repeatability-2026-12-08.md` — 560 rows on
-  `data/project_NO3` (40 traits × 14 dates), all ICC and bounds finite, no CI
-  violations.
+- Evidence: `docs/metrics/s2-repeatability-2026-12-08.md` — 616 rows on
+  `data/project_NO3` (44 traits × 14 dates: 560 estimable, 56 not estimable),
+  all ICC and bounds finite on estimable rows, no CI violations.
 
-Acceptance: exact six-column contract; unique trait × date keys; every ICC and
-both bounds finite with `lower <= ICC <= upper`; NO3 produces a non-empty table;
+Acceptance: exact six-column contract; unique trait × date keys; every
+estimable ICC and both bounds finite with `lower <= ICC <= upper`; not
+estimable keys are present with `NA` bounds; NO3 produces a non-empty table;
 full `Rscript tests/testthat.R` green.
+
+## SF-S2-ESTIMABILITY — explicit not-estimable rows (2026-12-08)
+
+**Status: done (2026-12-08).** Owner: roadmap worker.
+
+S2 omitted every trait × date it could not estimate, so a downstream join could
+not tell "not measured" from "zero variance". The queue acceptance asks for
+zero-variance traits to be listed as not estimable.
+
+- Change: `R/sf_repeatability.R` keeps one row per configured trait × date in
+  the filtered data. An unestimable key has `NA` ICC/lower/upper and `n` =
+  complete units; the six-column contract is unchanged.
+- Test: `tests/testthat/test-sf-repeatability.R` pins the NO3 grid (616 keys,
+  560 estimable, 56 NA) and a synthetic constant trait (2 dates, `n = 6`, `NA`
+  bounds).
+- Evidence: `docs/metrics/roadmap-2026-12-08.md`; `signal.json`.
+- Result: NO3 verdict coverage 560/616 keys (90.9%) → 616/616 (100%); the 560
+  estimable ICC values are unchanged.
+
+Acceptance: 616 unique trait × date rows on NO3; 56 not-estimable rows with
+`NA` bounds and a complete-unit count; full suite green.
 
 ## SF-S3-QC-REPORT — QC report per project (2026-12-08)
 

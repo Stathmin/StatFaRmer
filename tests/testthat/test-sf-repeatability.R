@@ -60,11 +60,36 @@ test_that("repeatability runs on data/project_NO3", {
   tab <- sf_repeatability(file.path(sf_repo_root(), "data", "project_NO3"))
 
   expect_equal(names(tab), c("trait", "date", "ICC", "lower", "upper", "n"))
-  expect_gt(nrow(tab), 0L)
+  expect_equal(nrow(tab), 616L)
   expect_false(anyDuplicated(paste(tab$trait, tab$date)) > 0L)
-  expect_true(all(is.finite(tab$ICC)))
-  expect_true(all(is.finite(tab$lower)))
-  expect_true(all(is.finite(tab$upper)))
-  expect_true(all(tab$lower <= tab$ICC + 1e-6))
-  expect_true(all(tab$ICC <= tab$upper + 1e-6))
+  estimable <- !is.na(tab$ICC)
+  expect_equal(sum(!estimable), 56L)
+  expect_true(all(is.finite(tab$ICC[estimable])))
+  expect_true(all(is.finite(tab$lower[estimable])))
+  expect_true(all(is.finite(tab$upper[estimable])))
+  expect_true(all(tab$lower[estimable] <= tab$ICC[estimable] + 1e-6))
+  expect_true(all(tab$ICC[estimable] <= tab$upper[estimable] + 1e-6))
+  expect_true(all(is.na(tab$lower[!estimable])))
+  expect_true(all(is.na(tab$upper[!estimable])))
+  expect_true(all(tab$n >= 0L))
+})
+
+test_that("a zero-variance trait keeps a row with NA bounds", {
+  root <- tempfile("sf-rep-na-")
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+  proj <- .sf_repeat_project(root)
+  raw_path <- file.path(proj, "project_rep_raw_merged_table.rds")
+  raw <- readRDS(raw_path)
+  raw$flat <- 1
+  saveRDS(raw, raw_path)
+
+  tab <- sf_repeatability(proj, traits = c("height", "flat"))
+
+  flat <- tab[tab$trait == "flat", ]
+  expect_equal(nrow(flat), 2L)
+  expect_true(all(is.na(flat$ICC)))
+  expect_true(all(is.na(flat$lower)))
+  expect_true(all(is.na(flat$upper)))
+  expect_true(all(flat$n == 6L))
+  expect_equal(sum(!is.na(tab$ICC)), 2L)
 })

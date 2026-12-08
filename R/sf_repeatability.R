@@ -28,7 +28,8 @@ sf_repeatability_metadata_cols <- function() {
 #' @param out Optional TSV path; the table is written when given.
 #' @param scans Number of repeated technical scans used as raters.
 #' @return Data frame with exactly `trait`, `date`, `ICC`, `lower`, `upper`,
-#'   `n`.
+#'   `n`. One row per trait x date in the filtered data; a key that cannot be
+#'   estimated has `NA` for `ICC`, `lower` and `upper`.
 sf_repeatability <- function(project_dir, traits = NULL, out = NULL,
                              scans = 2L) {
   project <- basename(normalizePath(project_dir, mustWork = TRUE))
@@ -78,45 +79,57 @@ sf_repeatability <- function(project_dir, traits = NULL, out = NULL,
       date <- dates[date_index]
       day <- raw[raw$date == date, c("unit", "scan", trait), drop = FALSE]
       day <- day[!is.na(day[[trait]]), , drop = FALSE]
-      if (nrow(day) == 0L) {
-        next
+      n_complete <- 0L
+      icc_row <- NULL
+      if (nrow(day) > 0L) {
+        wide <- stats::reshape(
+          day, idvar = "unit", timevar = "scan", direction = "wide"
+        )
+        mat <- as.matrix(wide[, setdiff(names(wide), "unit"), drop = FALSE])
+        mat <- mat[stats::complete.cases(mat), , drop = FALSE]
+        n_complete <- nrow(mat)
+        if (nrow(mat) >= 3L && ncol(mat) >= 2L &&
+            stats::sd(as.vector(mat)) != 0 &&
+            !all(apply(mat, 2L, stats::sd) == 0)) {
+          fit <- try(
+            suppressMessages(suppressWarnings(psych::ICC(mat))),
+            silent = TRUE
+          )
+          if (!inherits(fit, "try-error")) {
+            candidate <- fit$results[fit$results$type == "ICC2", , drop = FALSE]
+            if (nrow(candidate) == 1L) {
+              bounds <- c(candidate$ICC, candidate[["lower bound"]],
+                          candidate[["upper bound"]])
+              if (all(is.finite(bounds))) {
+                icc_row <- candidate
+              }
+            }
+          }
+        }
       }
-      wide <- stats::reshape(
-        day, idvar = "unit", timevar = "scan", direction = "wide"
-      )
-      mat <- as.matrix(wide[, setdiff(names(wide), "unit"), drop = FALSE])
-      mat <- mat[stats::complete.cases(mat), , drop = FALSE]
-      if (nrow(mat) < 3L || ncol(mat) < 2L) {
-        next
+      # Every trait x date keeps a row. An unestimable key carries NA bounds
+      # and its complete-unit count so downstream joins see the gap.
+      if (is.null(icc_row)) {
+        rows[[length(rows) + 1L]] <- data.frame(
+          trait = trait,
+          date = as.character(date),
+          ICC = NA_real_,
+          lower = NA_real_,
+          upper = NA_real_,
+          n = as.integer(n_complete),
+          stringsAsFactors = FALSE
+        )
+      } else {
+        rows[[length(rows) + 1L]] <- data.frame(
+          trait = trait,
+          date = as.character(date),
+          ICC = icc_row$ICC,
+          lower = icc_row[["lower bound"]],
+          upper = icc_row[["upper bound"]],
+          n = as.integer(n_complete),
+          stringsAsFactors = FALSE
+        )
       }
-      if (stats::sd(as.vector(mat)) == 0 || all(apply(mat, 2L, stats::sd) == 0)) {
-        next
-      }
-      fit <- try(
-        suppressMessages(suppressWarnings(psych::ICC(mat))),
-        silent = TRUE
-      )
-      if (inherits(fit, "try-error")) {
-        next
-      }
-      icc_row <- fit$results[fit$results$type == "ICC2", , drop = FALSE]
-      if (nrow(icc_row) != 1L) {
-        next
-      }
-      bounds <- c(icc_row$ICC, icc_row[["lower bound"]],
-                  icc_row[["upper bound"]])
-      if (!all(is.finite(bounds))) {
-        next
-      }
-      rows[[length(rows) + 1L]] <- data.frame(
-        trait = trait,
-        date = as.character(date),
-        ICC = icc_row$ICC,
-        lower = icc_row[["lower bound"]],
-        upper = icc_row[["upper bound"]],
-        n = nrow(mat),
-        stringsAsFactors = FALSE
-      )
     }
   }
 

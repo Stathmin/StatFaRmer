@@ -1,0 +1,8 @@
+{
+  "task": "S2 keep one row per trait x date, NA for not estimable",
+  "metric": "trait x date keys with an explicit repeatability verdict (of 616)",
+  "baseline": 560,
+  "after": 616,
+  "delta": 56,
+  "verdict": "gain"
+}
