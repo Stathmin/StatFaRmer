@@ -67,3 +67,34 @@ CSV; units cover every exported trait; round-trip and byte-stability tests pass;
 a real `data/project_NO3` export reads through the GWASILIY reader; full
 `Rscript tests/testthat.R` green. Evidence:
 `docs/metrics/s1-export-2026-12-08.md`.
+
+## SF-S2-REPEATABILITY — trait × date ICC with CI (2026-12-08)
+
+**Status: done (2026-12-08).** Owner: worker S2.
+
+Repeatability of every trait on every measurement date: ICC(2,1) over repeated
+technical scans with a 95% confidence interval.
+
+- Code: `R/sf_repeatability.R`; call
+  `sf_repeatability(project_dir, traits = NULL, out = NULL, scans = 2L)`.
+- Estimator: ICC(2,1) — two-way random effects, absolute agreement, single
+  rater — via `psych::ICC()`; the interval is psych's F-based ICC2 bound.
+  Raters are the first `scans` technical scans of each plant on that date.
+- Scope and filters: trait list from `config.json`
+  (`outlier_detection$outlier_detection_variables`); raw scans restricted to the
+  unit × date keys retained in `<project>_merged_table.rds`; units missing a
+  scan are dropped; a trait × date is reported only with at least three
+  complete units and positive variance.
+- Output: exactly `trait, date, ICC, lower, upper, n`; one row per trait × date,
+  `n` = complete units; optional TSV through `out`.
+- Tests: `tests/testthat/test-sf-repeatability.R` (balanced synthetic fixture,
+  exact columns, finite CI, real `data/project_NO3`). The unbalanced path
+  (incomplete units dropped, dates with fewer than three complete units omitted)
+  is checked by the ad-hoc command recorded in the evidence file.
+- Evidence: `docs/metrics/s2-repeatability-2026-12-08.md` — 560 rows on
+  `data/project_NO3` (40 traits × 14 dates), all ICC and bounds finite, no CI
+  violations.
+
+Acceptance: exact six-column contract; unique trait × date keys; every ICC and
+both bounds finite with `lower <= ICC <= upper`; NO3 produces a non-empty table;
+full `Rscript tests/testthat.R` green.
