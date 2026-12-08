@@ -3,6 +3,27 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## S-CHORE — untracked results and clean tree (2026-12-08)
+
+**Status: done (2026-12-08).** Owner: worker S-CHORE.
+
+`git status` showed an untracked `results/` tree (13 files, 16 MB) on `main`.
+`results/` is the documented runtime output directory for S1–S4 and I2
+(`results/exports`, `results/manifests`, `results/reports`, `results/runs`,
+`results/tables`); every file there is regenerable from `data/` with a fixed
+`run_id`, and the S1 evidence already called it "gitignored `results/`" while
+`.gitignore` was missing the rule.
+
+- Decision: ignore `results/` as a whole; do not move artifacts to
+  `inst/extdata` or `docs`, because they are outputs, not inputs or evidence.
+- Change: one `.gitignore` block `results/` under a new "Generated analysis
+  outputs" heading.
+- Evidence: `docs/metrics/s-chore-2026-12-08.md` — `git status` before/after,
+  tracked-file count under `results/` (0), and the gate run.
+
+Acceptance: `git status --porcelain` empty after the change; full
+`Rscript tests/testthat.R` green; no tracked file under `results/`.
+
 ## SF-I2-RUN-ID — one run_id from phenotype to primer (2026-12-08)
 
 **Status: done (2026-12-08).** Owner: worker I2.

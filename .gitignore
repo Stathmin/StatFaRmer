@@ -25,6 +25,9 @@ Thumbs.db
 rsconnect/
 deploy_minimal/rsconnect/
 
+## Generated analysis outputs (reproducible from data/ + run_id)
+results/
+
 ## Build/temporary artifacts
 *.tar.gz
 *.tmp
