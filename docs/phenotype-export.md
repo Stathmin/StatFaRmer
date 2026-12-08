@@ -114,3 +114,18 @@ rerun command). It records:
 
 No timestamp is stored, so a second run on unchanged inputs reproduces the same
 file hashes; with the same `run_id` the JSON is byte-identical.
+
+## I2 `sf_run_*()` — one run_id from phenotype to primer
+
+```sh
+./scripts/reproduce.sh --date 2026-12-08
+```
+
+`R/sf_run.R` writes `results/runs/<run_id>/run.json` and one JSON per stage
+under `stages/`. `sf_run_start()` opens a run, `sf_run_add_stage()` records a
+stage with its tool, version, date, input/output files and `sha256`, and
+`sf_run_verify()` checks the shared `run_id`, the `phenotype -> gwas -> marker`
+order, every hash and that each stage consumes an upstream output. A broken
+link is reported with the stage, check and file. The chain joins the S1 export
+manifest, the GWAS locus table and the tidymarkers marker bundle; see
+`docs/metrics/i2-run-id-2026-12-08.md`.

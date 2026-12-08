@@ -1,0 +1,2 @@
+set	trait	cs_index	cs_size	cs_purity	cs_coverage	index_snp	marker	chr	bp	pip	region_start	region_end
+all	oil_pct	1	1	1	0.9500286008159666	NC_016091.4_49314955_T_C	NC_016091.4_49314955_T_C	4	49314955	0.9500286008159666	47789882	50840028

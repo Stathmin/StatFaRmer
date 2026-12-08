@@ -3,6 +3,33 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## SF-I2-RUN-ID — one run_id from phenotype to primer (2026-12-08)
+
+**Status: done (2026-12-08).** Owner: worker I2.
+
+Propagate one `run_id` and one run manifest through the chain
+StatFaRmer export → GWAS locus → tidymarkers primer, so the plant-to-primer
+report joins its stages on an identifier instead of file names.
+
+- Registry: `R/sf_run.R` — `sf_run_start()`, `sf_run_add_stage()`,
+  `sf_run_verify()`; a run JSON plus one stage JSON per stage.
+- Each stage records `run_id`, tool, tool version, date, input files and output
+  files with `sha256`, so a changed or missing link fails verification.
+- Chain: `scripts/reproduce.sh` runs export (`sf_export_gwas()`), the S4
+  project manifest (`sf_project_manifest()`), the GWAS locus stage and the
+  tidymarkers KASP stage; no manual assembly.
+- Stage artifacts: export `manifest.json`, `results/runs/<run_id>/gwas-locus.tsv`,
+  `results/runs/<run_id>/marker-bundle.json`; all carry the same `run_id`.
+- Evidence: `docs/metrics/i2-run-id-2026-12-08.md` — the plant-to-primer
+  report, the three artifacts, hashes and a deliberately broken link.
+- Scope: StatFaRmer owns the contract and the run registry. GWASILIY and
+  tidymarkers are read at their published artifacts; no pipeline change is
+  required in either repo for this lane.
+
+Acceptance: one `run_id` in the three artifacts; `scripts/reproduce.sh`
+regenerates the export and the chain; `sf_run_verify()` reports a broken hash
+or a missing stage link; full `Rscript tests/testthat.R` green.
+
 ## SF-DIGITAL-MOVE — digital phenotype layer (2026-12-08)
 
 **Status: done (2026-12-08).** Owner: worker SF-DIGITAL-MOVE.

@@ -1,0 +1,2 @@
+locus_id	set	trait	chr	bp	index_snp	dense_markers	dense_span_bp	dense_max_r2	finemap_status	decision	decision_reason	cs_size	cs_purity	cs_coverage	cs_lead_snp	cs_lead_pip	index_in_set	existing_cs	n_partners	coloc_snps	partner_locus	partner_trait	pp_h4	pp_h3	coloc_status	eqtl_status	genes	nearest_gene
+all:oil_pct:L01	all	oil_pct	4	49314955	NC_016091.4_49314955_T_C	6	925331	NA	no_credible_set	resolved_existing	pruned_panel_singleton	NA	NA	NA	NA	NA	FALSE	TRUE	0	NA	NA	NA	NA	NA	no_partner_trait	blocked_no_resource	Glyma.04G236500	Glyma.04G236600

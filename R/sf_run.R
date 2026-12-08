@@ -1,0 +1,308 @@
+# I2: one run_id and one run manifest across the plant-to-primer chain.
+#
+# A run is a small JSON registry in results/runs/<run_id>/run.json. Each stage
+# writes its own JSON under stages/ and appends a summary to the registry:
+#   phenotype -> gwas -> marker
+# Every stage records the tool, its version, the date and the input/output files
+# with sha256, so `sf_run_verify()` can show a broken link instead of trusting
+# the filenames. No Shiny, no package conversion.
+
+#' A path relative to the run root when it is inside it
+#' @param path File path.
+#' @param root Run root.
+#' @return Character scalar; relative when possible, otherwise absolute.
+sf_run_rel_path <- function(path, root = ".") {
+  absolute <- normalizePath(path, mustWork = FALSE)
+  root_abs <- normalizePath(root, mustWork = FALSE)
+  prefix <- paste0(root_abs, .Platform$file.sep)
+  if (startsWith(absolute, prefix)) {
+    substring(absolute, nchar(prefix) + 1L)
+  } else {
+    absolute
+  }
+}
+
+#' Hashes for a set of files
+#' @param paths File paths.
+#' @param root Run root used to store relative paths.
+#' @return Data frame with `path`, `bytes` and `sha256`.
+sf_run_files <- function(paths, root = ".") {
+  if (!length(paths)) {
+    return(data.frame(
+      path = character(), bytes = numeric(), sha256 = character(),
+      stringsAsFactors = FALSE
+    ))
+  }
+  missing <- paths[!file.exists(paths)]
+  if (length(missing)) {
+    stop("run input file is missing: ", paste(missing, collapse = ", "),
+         call. = FALSE)
+  }
+  data.frame(
+    path = vapply(paths, sf_run_rel_path, character(1), root = root),
+    bytes = unname(file.info(paths)$size),
+    sha256 = vapply(paths, function(path) {
+      digest::digest(file = path, algo = "sha256")
+    }, character(1)),
+    stringsAsFactors = FALSE
+  )
+}
+
+#' Check and normalise a run identifier
+#' @param run_id Candidate identifier.
+#' @return The identifier.
+sf_run_check_id <- function(run_id) {
+  if (!is.character(run_id) || length(run_id) != 1L || is.na(run_id) ||
+      !grepl("^[A-Za-z0-9][A-Za-z0-9._-]*$", run_id)) {
+    stop("run_id must be one non-empty token: letters, digits, dot, dash or ",
+         "underscore", call. = FALSE)
+  }
+  run_id
+}
+
+#' Read a run registry
+#' @param run_file Path to `run.json`.
+#' @return Parsed run list.
+sf_run_read <- function(run_file) {
+  if (!file.exists(run_file)) {
+    stop("run registry not found: ", run_file, call. = FALSE)
+  }
+  jsonlite::read_json(run_file, simplifyVector = FALSE)
+}
+
+#' Write a run registry
+#' @param run Run list.
+#' @param run_file Path to `run.json`.
+#' @return `run_file`, invisibly.
+sf_run_write <- function(run, run_file) {
+  dir.create(dirname(run_file), recursive = TRUE, showWarnings = FALSE)
+  jsonlite::write_json(
+    run, run_file, auto_unbox = TRUE, pretty = TRUE, digits = NA,
+    null = "null"
+  )
+  invisible(run_file)
+}
+
+#' Start one run registry
+#'
+#' @param project_dir Project directory the run starts from.
+#' @param run_id Stable identifier shared by every stage.
+#' @param date Run date, `YYYY-MM-DD`; defaults to the current UTC date.
+#' @param out Registry path; defaults to
+#'   `results/runs/<run_id>/run.json`.
+#' @param inputs Files the run consumes at the start.
+#' @param root Root for relative paths in the registry.
+#' @return The run list, invisibly.
+sf_run_start <- function(project_dir, run_id, date = NULL, out = NULL,
+                         inputs = NULL, root = ".") {
+  run_id <- sf_run_check_id(run_id)
+  if (is.null(date)) date <- format(Sys.Date(), "%Y-%m-%d")
+  if (is.null(out)) out <- file.path("results", "runs", run_id, "run.json")
+  project <- basename(normalizePath(project_dir, mustWork = TRUE))
+  if (is.null(inputs)) {
+    inputs <- list.files(project_dir, full.names = TRUE)
+  }
+  run <- list(
+    schema = "StatFaRmer/run@1",
+    run_id = run_id,
+    date = date,
+    project = project,
+    producer = "StatFaRmer::sf_run_start",
+    root = normalizePath(root, mustWork = TRUE),
+    inputs = sf_run_files(inputs, root = root),
+    stages = list()
+  )
+  sf_run_write(run, out)
+  invisible(run)
+}
+
+#' Add one stage to a run
+#'
+#' The stage JSON is written beside the registry and the registry is updated in
+#' place. Re-adding a stage replaces it, so a rerun does not accumulate stale
+#' records.
+#'
+#' @param run_file Path to `run.json`.
+#' @param stage Stage name (`"phenotype"`, `"gwas"` or `"marker"` in the
+#'   plant-to-primer chain).
+#' @param tool Tool that produced the stage.
+#' @param tool_version Version or commit of that tool.
+#' @param inputs Input files.
+#' @param outputs Output files.
+#' @param notes Optional character vector of facts the report should carry.
+#' @param date Stage date; defaults to the run date.
+#' @param root Root for relative paths; defaults to the registry's root.
+#' @return The stage list, invisibly.
+sf_run_add_stage <- function(run_file, stage, tool, tool_version, inputs,
+                             outputs, notes = NULL, date = NULL, root = NULL) {
+  run <- sf_run_read(run_file)
+  if (is.null(root)) root <- run$root
+  if (is.null(date)) date <- run$date
+  stage_id <- sf_run_check_id(stage)
+  record <- list(
+    schema = "StatFaRmer/run-stage@1",
+    run_id = run$run_id,
+    stage = stage_id,
+    date = date,
+    tool = tool,
+    tool_version = tool_version,
+    inputs = sf_run_files(inputs, root = root),
+    outputs = sf_run_files(outputs, root = root),
+    notes = if (is.null(notes)) character() else as.character(notes)
+  )
+  stage_file <- file.path(dirname(run_file), "stages", paste0(stage_id, ".json"))
+  sf_run_write(record, stage_file)
+  keep <- vapply(run$stages, function(x) !identical(x$stage, stage_id),
+                 logical(1))
+  run$stages <- c(run$stages[keep], list(list(
+    stage = stage_id, file = sf_run_rel_path(stage_file, root),
+    tool = tool, tool_version = tool_version, date = date
+  )))
+  present <- vapply(run$stages, function(x) x$stage, character(1))
+  expected <- c("phenotype", "gwas", "marker")
+  run$stages <- run$stages[match(expected[expected %in% present], present)]
+  sf_run_write(run, run_file)
+  invisible(record)
+}
+
+#' One verification check
+#' @param stage Stage name.
+#' @param check Check name.
+#' @param ok Logical.
+#' @param detail Short explanation.
+#' @return One-row data frame.
+sf_run_check_row <- function(stage, check, ok, detail = "") {
+  data.frame(
+    stage = stage, check = check, ok = isTRUE(ok), detail = as.character(detail),
+    stringsAsFactors = FALSE
+  )
+}
+
+#' Verify the run chain
+#'
+#' Checks the shared `run_id`, the expected stage order, every recorded hash and
+#' that each stage consumes at least one output of the previous stage. Returns a
+#' table; with `stop_on_error = TRUE` a failed check also stops with the broken
+#' links named.
+#'
+#' @param run_file Path to `run.json`.
+#' @param expected Expected stage order; defaults to the plant-to-primer chain.
+#' @param stop_on_error Stop when any check fails.
+#' @return Data frame with `stage`, `check`, `ok` and `detail`.
+sf_run_verify <- function(run_file,
+                          expected = c("phenotype", "gwas", "marker"),
+                          stop_on_error = TRUE) {
+  run <- sf_run_read(run_file)
+  root <- run$root
+  rows <- list()
+  stages <- vapply(run$stages, function(x) x$stage, character(1))
+  present <- stages[stages %in% expected]
+  rows[[length(rows) + 1L]] <- sf_run_check_row(
+    "run", "run_id", !is.null(run$run_id) && nzchar(run$run_id), run$run_id
+  )
+  rows[[length(rows) + 1L]] <- sf_run_check_row(
+    "run", "stage_order", identical(present, expected),
+    paste(stages, collapse = " -> ")
+  )
+
+  records <- list()
+  for (stage in present) {
+    entry <- run$stages[[match(stage, stages)]]
+    stage_file <- if (grepl("^(/|[A-Za-z]:)", entry$file)) {
+      entry$file
+    } else {
+      file.path(root, entry$file)
+    }
+    if (!file.exists(stage_file)) {
+      rows[[length(rows) + 1L]] <- sf_run_check_row(
+        stage, "stage_file", FALSE, entry$file
+      )
+      next
+    }
+    record <- jsonlite::read_json(stage_file, simplifyVector = FALSE)
+    records[[stage]] <- record
+    stage_id <- if (is.null(record$run_id)) "NA" else record$run_id
+    rows[[length(rows) + 1L]] <- sf_run_check_row(
+      stage, "stage_run_id", identical(record$run_id, run$run_id),
+      paste0("run_id ", stage_id)
+    )
+    files <- c(record$inputs, record$outputs)
+    for (file in files) {
+      path <- file$path
+      if (is.null(path) || !nzchar(path)) {
+        rows[[length(rows) + 1L]] <- sf_run_check_row(
+          stage, "file_path", FALSE, "empty path"
+        )
+        next
+      }
+      resolved <- if (grepl("^(/|[A-Za-z]:)", path)) path else file.path(root, path)
+      if (!file.exists(resolved)) {
+        rows[[length(rows) + 1L]] <- sf_run_check_row(
+          stage, "file_exists", FALSE, paste("missing", path)
+        )
+        next
+      }
+      actual <- digest::digest(file = resolved, algo = "sha256")
+      rows[[length(rows) + 1L]] <- sf_run_check_row(
+        stage, "sha256", identical(actual, file$sha256),
+        paste(path, if (identical(actual, file$sha256)) "ok" else "changed")
+      )
+    }
+  }
+
+  # Each downstream stage must consume a file the upstream stage wrote.
+  for (i in seq_along(expected)[-1L]) {
+    upstream <- expected[[i - 1L]]
+    downstream <- expected[[i]]
+    up <- records[[upstream]]
+    down <- records[[downstream]]
+    if (is.null(up) || is.null(down)) {
+      rows[[length(rows) + 1L]] <- sf_run_check_row(
+        downstream, "chain_link", FALSE,
+        paste("missing stage", if (is.null(up)) upstream else downstream)
+      )
+      next
+    }
+    up_paths <- vapply(up$outputs, function(x) as.character(x$path), character(1))
+    down_paths <- vapply(down$inputs, function(x) as.character(x$path), character(1))
+    linked <- intersect(up_paths, down_paths)
+    rows[[length(rows) + 1L]] <- sf_run_check_row(
+      downstream, "chain_link", length(linked) > 0L,
+      if (length(linked)) paste(linked, collapse = ", ") else "no upstream output"
+    )
+  }
+
+  # The phenotype export manifest must carry the run id the registry names.
+  phenotype <- records[["phenotype"]]
+  if (!is.null(phenotype)) {
+    manifests <- Filter(function(x) {
+      path <- if (is.null(x$path)) "" else x$path
+      grepl("\\.json$", path)
+    }, phenotype$outputs)
+    found <- FALSE
+    for (file in manifests) {
+      path <- file$path
+      resolved <- if (grepl("^(/|[A-Za-z]:)", path)) path else file.path(root, path)
+      if (!file.exists(resolved)) next
+      meta <- jsonlite::read_json(resolved, simplifyVector = FALSE)
+      if (identical(meta$run_id, run$run_id)) found <- TRUE
+    }
+    rows[[length(rows) + 1L]] <- sf_run_check_row(
+      "phenotype", "manifest_run_id", found,
+      if (found) run$run_id else "no phenotype manifest carries the run id"
+    )
+  }
+
+  out <- do.call(rbind, rows)
+  row.names(out) <- NULL
+  if (stop_on_error && any(!out$ok)) {
+    broken <- out[!out$ok, , drop = FALSE]
+    stop(
+      "run chain is broken:\n",
+      paste0("  ", broken$stage, "/", broken$check, ": ", broken$detail,
+             collapse = "\n"),
+      call. = FALSE
+    )
+  }
+  out
+}
