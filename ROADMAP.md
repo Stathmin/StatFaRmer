@@ -130,3 +130,32 @@ table: missingness, outliers, method drift and the filters used.
 Acceptance: both project reports render; each names missingness, outliers, method
 drift and the filters; table numbers match the merged-table diagnostics; full
 `Rscript tests/testthat.R` green.
+
+## SF-S4-MANIFEST — reproducible project manifest (2026-12-08)
+
+**Status: done (2026-12-08).** Owner: worker S4.
+
+One JSON per processed project that pins the filtering settings, the package
+versions and the sha256 of every input file, so a rerun can prove it consumed
+the same inputs.
+
+- Code: `R/sf_project_manifest.R`; call
+  `sf_project_manifest(project_dir, out = NULL, run_id = NULL)`.
+- Default output: `results/manifests/<project>-phenotype-manifest.json`.
+- Fields: `run_id`, `schema_version`, `project`, `generated_by`; `filters`
+  (config processing parameters and outlier settings, trait source, trait
+  count, unit/date keys); `packages` (versions of `digest`, `jsonlite`, `psych`,
+  `lme4`, `emmeans`, `ggplot2`, `rmarkdown`, `knitr`, `openxlsx`, `readxl`,
+  plus R); `files` (`path`, `bytes`, `sha256`) for every file directly inside
+  the project directory, sorted by path.
+- Determinism: no timestamp field. With the same inputs and the same `run_id`
+  the JSON bytes and the file hashes are identical; without `run_id` the
+  default `sf-<project>-<UTC timestamp>` makes the bytes differ by design.
+- Evidence: `docs/metrics/s4-manifest-2026-12-08.md` — two manifests per
+  project on `data/project_NO3` and `data/project_soy_2024-05`, byte-identical
+  reruns (sha256 `53a5528…` and `e521e73…`), 9 hashed files each, and the full
+  test suite.
+
+Acceptance: two runs on unchanged inputs produce the same manifest bytes and
+hashes; `filters`, `packages` and the file hashes are present; full
+`Rscript tests/testthat.R` green.
