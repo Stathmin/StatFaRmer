@@ -1,8 +1,8 @@
 {
-  "task": "I2 assert the GWAS row against its cited locus and annotation tables",
-  "metric": "mismatched copied source/annotation cases detected (of 3)",
+  "task": "I2 assert the marker bundle against the panel tiers, checks and power it cites",
+  "metric": "single-field forged marker-bundle cases detected (of 8)",
   "baseline": 0,
-  "after": 3,
-  "delta": 3,
+  "after": 8,
+  "delta": 8,
   "verdict": "gain"
 }

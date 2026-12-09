@@ -252,6 +252,17 @@ sf_run_verify <- function(run_file,
   run <- sf_run_read(run_file)
   root <- run$root
   rows <- list()
+  norm <- function(x) if (length(x) != 1L || is.na(x)) "NA" else
+    as.character(x)
+  # Numeric fields lose trailing digits when the row is written, so compare
+  # parsed numbers with a small relative tolerance.
+  same_value <- function(got, want) {
+    if (identical(norm(got), norm(want))) return(TRUE)
+    if (norm(got) == "NA" || norm(want) == "NA") return(FALSE)
+    nums <- suppressWarnings(as.numeric(c(got, want)))
+    if (anyNA(nums)) return(FALSE)
+    isTRUE(abs(nums[[1L]] - nums[[2L]]) <= 1e-9 * max(1, abs(nums)))
+  }
   stages <- vapply(run$stages, function(x) x$stage, character(1))
   present <- stages[stages %in% expected]
   rows[[length(rows) + 1L]] <- sf_run_check_row(
@@ -423,18 +434,10 @@ sf_run_verify <- function(run_file,
             if (is.null(row[[name]])) NA_character_ else as.character(row[[name]])
           }
           gwas_locus <- list(locus_id = field("locus_id"),
+                             trait = field("trait"),
+                             chr = field("chr"),
+                             bp = field("bp"),
                              index_snp = field("index_snp"))
-          norm <- function(x) if (length(x) != 1L || is.na(x)) "NA" else
-            as.character(x)
-          # Numeric fields lose trailing digits when the row is written, so
-          # compare parsed numbers with a small relative tolerance.
-          same_value <- function(got, want) {
-            if (identical(norm(got), norm(want))) return(TRUE)
-            if (norm(got) == "NA" || norm(want) == "NA") return(FALSE)
-            nums <- suppressWarnings(as.numeric(c(got, want)))
-            if (anyNA(nums)) return(FALSE)
-            isTRUE(abs(nums[[1L]] - nums[[2L]]) <= 1e-9 * max(1, abs(nums)))
-          }
         }
       }
     }
@@ -622,7 +625,7 @@ sf_run_verify <- function(run_file,
       resolved <- if (grepl("^(/|[A-Za-z]:)", path)) path else file.path(root, path)
       if (!file.exists(resolved)) next
       bundle <- jsonlite::read_json(resolved, simplifyVector = FALSE)
-      for (field in c("locus_id", "index_snp")) {
+      for (field in c("locus_id", "trait", "chr", "bp", "index_snp")) {
         want <- if (is.null(gwas_locus)) NULL else gwas_locus[[field]]
         got <- if (is.null(bundle$locus[[field]])) NULL else
           as.character(bundle$locus[[field]])
@@ -688,6 +691,35 @@ sf_run_verify <- function(run_file,
             "marker", "marker_panel_sequence", same,
             paste0(path, " ", field, " ", if (is.null(got)) "NA" else got,
                    " vs panel ", if (is.null(want)) "NA" else want)
+          )
+        }
+        # The bundle also copies its design tiers, validation checks and power
+        # from that panel row. The panel hash pins the bytes, not the claim, so
+        # a bundle that upgrades a rejected design with every hash re-recorded
+        # would pass. Compare every copied non-identity field.
+        tier_fields <- c("selection_tier", "design_tier", "tier",
+                         "design_verdict")
+        check_fields <- c(
+          "failed_checks", "as_gc", "as_tm", "com_tm", "discrimination",
+          "amplicon_ref_bp", "pcr_allele_specific", "pcr_ref_products",
+          "pcr_alt_products", "pcr_ref_bp", "pcr_alt_bp",
+          "pcr_ref_cross_products", "pcr_alt_cross_products",
+          "genome_hits_max", "genome_primers_multihit"
+        )
+        power_fields <- c("alpha_bonf", "n96_d015", "n96_d020", "n288_d015",
+                          "n288_d020")
+        for (field in c(tier_fields, check_fields, power_fields)) {
+          got <- if (field %in% tier_fields) bundle$source[[field]] else
+            if (field %in% check_fields) bundle$checks[[field]] else
+              bundle$power[[field]]
+          column <- if (field %in% power_fields) paste0("power_", field) else
+            field
+          want <- if (is.null(prow[[column]])) NULL else
+            as.character(prow[[column]])
+          same <- same_value(got, want)
+          rows[[length(rows) + 1L]] <- sf_run_check_row(
+            "marker", "marker_panel_check", same,
+            paste0(path, " ", field, " ", norm(got), " vs panel ", norm(want))
           )
         }
       } else {

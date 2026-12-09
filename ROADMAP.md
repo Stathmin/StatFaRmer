@@ -3,6 +3,35 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## SF-I2-MARKER-CHECKS — marker bundle vs the panel tiers, checks and power it cites (2026-12-09)
+
+**Status: done (2026-12-09).** Owner: roadmap worker.
+
+The marker bundle records the validation panel's `sha256` and repeats its four
+design tiers, 15 validation checks and five power values, but the verifier only
+compared `assay_id`, `panel_locus`, `index_snp` and the five sequences. A bundle
+that upgraded a rejected design or a failing check to a passing one, with every
+stage hash re-recorded, verified cleanly. The bundle's `locus.trait`, `chr` and
+`bp` were also never read although the cited GWAS row carries them.
+
+- Change: `R/sf_run.R` extends `gwas_locus` with `trait`, `chr`, `bp` and
+  `marker_locus_identity` to five fields; the marker block adds one
+  `marker_panel_check` row per copied panel field (4 tiers + 15 checks + 5
+  power = 24), with the same 1e-9 relative tolerance as the GWAS identity
+  rows. `norm()`/`same_value()` now live at function scope for all blocks.
+- Test: `tests/testthat/test-sf-run.R` fixture panel gains the copied columns;
+  `.sf_run_chain()` writes the bundle's locus position, tiers, checks and power
+  and accepts one-field overrides. The matched test pins 5 identity and 24
+  panel-check rows; a new test pins 8 single-field forgeries.
+- Evidence: `docs/metrics/roadmap-2026-12-09-marker-checks.md`; `signal.json`.
+- Result: single-field bundle forgeries detected 0/8 → 8/8; the real
+  `sf-i2-2026-12-08` chain verifies 114/114 checks (was 87), all 27 new rows
+  `ok`; full suite 443 pass.
+
+Acceptance: a bundle whose cited tier, check, power or locus position
+disagrees with the panel/GWAS row fails with the field and both values named;
+the matched real chain still verifies; full `Rscript tests/testthat.R` green.
+
 ## SF-I2-SOURCE-IDENTITY — GWAS row vs the locus/annotation rows it cites (2026-12-09)
 
 **Status: done (2026-12-09).** Owner: roadmap worker.

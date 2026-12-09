@@ -18,6 +18,24 @@ sf_source_r("sf_rocrate.R")
   validate_n_years = "3", loo_status = "not_estimable"
 )
 
+.sf_run_failed_checks <- "AS Tm (C) (54.4); AS GC (0.36)"
+.sf_run_panel_checks <- list(
+  as_gc = 0.36, as_tm = NA, com_tm = 59.35, discrimination = 0.95,
+  amplicon_ref_bp = 85, pcr_allele_specific = TRUE,
+  pcr_ref_products = 1, pcr_alt_products = 1,
+  pcr_ref_bp = 85, pcr_alt_bp = 85,
+  pcr_ref_cross_products = 1, pcr_alt_cross_products = 1,
+  genome_hits_max = 2, genome_primers_multihit = 3
+)
+.sf_run_panel_power <- list(
+  alpha_bonf = 0.000495, n96_d015 = 0.0783, n96_d020 = 0.2338,
+  n288_d015 = 0.5502, n288_d020 = 0.9106
+)
+.sf_run_panel_tiers <- c(
+  selection_tier = "A", design_tier = "A", tier = "A",
+  design_verdict = "designed"
+)
+
 .sf_run_fixture <- function(dir, phenotype_run_id = "sf-test-run") {
   proj <- file.path(dir, "project_run")
   dir.create(proj, recursive = TRUE, showWarnings = FALSE)
@@ -64,11 +82,17 @@ sf_source_r("sf_rocrate.R")
   )
   utils::write.table(annot, file.path(dir, "gwas-annotation.tsv"), sep = "\t",
                      quote = FALSE, row.names = FALSE)
-  writeLines(
-    c(paste(c("index_snp", "locus", names(.sf_run_seqs)), collapse = ","),
-      paste(c("NC_1_1_A_T", .sf_run_assay, .sf_run_seqs), collapse = ",")),
-    file.path(dir, "panel.csv")
+  panel <- data.frame(
+    index_snp = "NC_1_1_A_T", locus = .sf_run_assay,
+    trait = "oil_pct", chr = "1", bp = 1L,
+    t(.sf_run_seqs), check.names = FALSE, stringsAsFactors = FALSE
   )
+  panel[names(.sf_run_panel_tiers)] <- as.list(.sf_run_panel_tiers)
+  panel$failed_checks <- .sf_run_failed_checks
+  panel[names(.sf_run_panel_checks)] <- .sf_run_panel_checks
+  panel[paste0("power_", names(.sf_run_panel_power))] <- .sf_run_panel_power
+  utils::write.csv(panel, file.path(dir, "panel.csv"), row.names = FALSE,
+                   na = "NA")
   jsonlite::write_json(
     list(run_id = "soya-field-2026-12-01",
          locus = list(locus_id = "all:oil_pct:L01",
@@ -85,9 +109,16 @@ sf_source_r("sf_rocrate.R")
                           dossier_snp = gwas_snp,
                           marker_locus = gwas_locus,
                           marker_snp = gwas_snp,
+                          marker_trait = "oil_pct",
+                          marker_chr = "1",
+                          marker_bp = 1L,
                           marker_assay = .sf_run_assay,
                           marker_panel_locus = marker_assay,
                           marker_as_ref = .sf_run_seqs[["AS_ref"]],
+                          marker_tiers = .sf_run_panel_tiers,
+                          marker_failed_checks = .sf_run_failed_checks,
+                          marker_checks = .sf_run_panel_checks,
+                          marker_power = .sf_run_panel_power,
                           gwas_run_id = "sf-test-run") {
   run_file <- file.path(fixture$root, "run.json")
   sf_run_start(
@@ -149,16 +180,21 @@ sf_source_r("sf_rocrate.R")
   jsonlite::write_json(
     list(run_id = "sf-test-run",
          assay_id = marker_assay,
-         locus = list(locus_id = marker_locus, index_snp = marker_snp),
-         source = list(path = panel, panel_locus = marker_panel_locus),
+         locus = list(locus_id = marker_locus, trait = marker_trait,
+                      index_snp = marker_snp, chr = marker_chr,
+                      bp = marker_bp),
+         source = c(list(path = panel, panel_locus = marker_panel_locus),
+                    as.list(marker_tiers)),
          sequences = list(
            AS_ref = marker_as_ref,
            AS_alt = .sf_run_seqs[["AS_alt"]],
            COM = .sf_run_seqs[["COM"]],
            AS_ref_tailed = .sf_run_seqs[["AS_ref_tailed"]],
            AS_alt_tailed = .sf_run_seqs[["AS_alt_tailed"]]
-         )),
-    marker, auto_unbox = TRUE
+         ),
+         checks = c(list(failed_checks = marker_failed_checks), marker_checks),
+         power = marker_power),
+    marker, auto_unbox = TRUE, digits = NA
   )
   sf_run_add_stage(
     run_file, "phenotype", "StatFaRmer::sf_export_gwas", "1.0.0",
@@ -377,7 +413,7 @@ test_that("a dossier and GWAS row for the same locus pass the identity check", {
   marker_identity <- checks[checks$stage == "marker" &
                               checks$check == "marker_locus_identity", ,
                             drop = FALSE]
-  expect_equal(nrow(marker_identity), 2L)
+  expect_equal(nrow(marker_identity), 5L)
   expect_true(all(marker_identity$ok))
   panel_identity <- checks[checks$check == "marker_panel_identity", ,
                            drop = FALSE]
@@ -387,6 +423,9 @@ test_that("a dossier and GWAS row for the same locus pass the identity check", {
                            drop = FALSE]
   expect_equal(nrow(panel_sequence), 5L)
   expect_true(all(panel_sequence$ok))
+  panel_check <- checks[checks$check == "marker_panel_check", , drop = FALSE]
+  expect_equal(nrow(panel_check), 24L)
+  expect_true(all(panel_check$ok))
   row_ids <- checks[checks$check == "row_run_id", , drop = FALSE]
   expect_equal(nrow(row_ids), 2L)
   expect_true(all(row_ids$ok))
@@ -504,7 +543,7 @@ test_that("a marker bundle for another locus fails the cross-stage identity chec
     checks <- sf_run_verify(run_file, stop_on_error = FALSE)
     identity <- checks[checks$stage == "marker" &
                          checks$check == "marker_locus_identity", , drop = FALSE]
-    expect_equal(nrow(identity), 2L)
+    expect_equal(nrow(identity), 5L)
     expect_true(any(!identity$ok))
     expect_false(all(checks$ok))
     # Every other link in the chain still verifies: only identity differs.
@@ -536,6 +575,34 @@ test_that("a marker bundle that disagrees with its cited panel row fails", {
     expect_true(all(checks$ok[!checks$check %in%
                                 c("marker_panel_identity",
                                   "marker_panel_sequence")]))
+    expect_error(sf_run_verify(run_file), "run chain is broken")
+  }
+})
+
+test_that("a marker bundle that upgrades its cited panel checks fails", {
+  for (mismatch in list(
+    list(marker_trait = "other_trait"),
+    list(marker_chr = "9"),
+    list(marker_bp = 999L),
+    list(marker_tiers = c(selection_tier = "A", design_tier = "C",
+                          tier = "A", design_verdict = "designed")),
+    list(marker_tiers = c(selection_tier = "A", design_tier = "A",
+                          tier = "C", design_verdict = "designed")),
+    list(marker_tiers = c(selection_tier = "A", design_tier = "A",
+                          tier = "A", design_verdict = "rejected")),
+    list(marker_failed_checks = "none"),
+    list(marker_checks = utils::modifyList(.sf_run_panel_checks,
+                                           list(discrimination = 0.11)))
+  )) {
+    root <- tempfile("sf-run-")
+    on.exit(unlink(root, recursive = TRUE), add = TRUE)
+    fixture <- .sf_run_fixture(root)
+    run_file <- do.call(.sf_run_chain, c(list(fixture), mismatch))
+
+    checks <- sf_run_verify(run_file, stop_on_error = FALSE)
+    expect_equal(sum(!checks$ok), 1L,
+                 info = paste(checks$detail[!checks$ok], collapse = "; "))
+    expect_false(all(checks$ok))
     expect_error(sf_run_verify(run_file), "run chain is broken")
   }
 })
