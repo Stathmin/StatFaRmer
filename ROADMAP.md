@@ -3,6 +3,39 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-ENV-EMMEANS-MISSING-02 — lmerTest pinned so Satterthwaite df is computed (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: environment worker.
+
+`shiny/common/blup_ranking.R` asks `emmeans(..., lmer.df = "satterthwaite")`
+on the BLUP and Dunnett paths. With `lmerTest` absent, `emmeans` printed
+`Cannot use mode = "satterthwaite" because *lmerTest* package is not installed`
+and returned asymptotic `df = Inf`, so the requested small-sample inference
+silently degraded.
+
+- **Правка.** `lmerTest` 3.2-1 installed into `/opt/R-4.6.1/lib/R/library`
+  from CRAN and recorded in `renv.lock` (`Source: Repository`,
+  `Repository: CRAN`; `emmeans` 1.11.2-8 lists `lmerTest (>= 2.0.32)` in its
+  `Suggests`). No R source and no test changed in this row.
+- **Проверка.** `test_file("tests/testthat/test-blup-ranking.R")` →
+  `FAIL 0 | WARN 3 | SKIP 0 | PASS 27`; the fallback message is gone and the
+  frame reports `Degrees-of-freedom method: satterthwaite`. On
+  `data/project_NO3` (`height_mm`, clusters 1–6, 34 Dunnett rows) `df` is
+  170.00–171.18 with 0 warnings; on the degenerate 4-cultivar
+  `plant_curve_mini` fixture `df` collapses to 0 with 3 lmerTest
+  negative-eigenvalue warnings (its residual variance is ~6.6e-08).
+- **Блокер.** None. `requireNamespace("lmerTest")` is TRUE.
+- **Следствие.** The requested Satterthwaite df is honoured on real data. The
+  contrast frame's ratio column is `t.ratio` instead of `z.ratio` on the lmer
+  branch; no app code reads either name. The singular mini fixture now warns
+  and reports `df ≈ 0`; that is lmerTest's convergence check on a degenerate
+  fit, not a change in the pipeline's code path.
+
+Acceptance: measured artefact
+`docs/metrics/f-env-emmeans-missing-02-2026-12-10.md` records the before/after
+probe, the `renv.lock` pin, the project_NO3 and mini-fixture df measurements
+and the targeted test counts.
+
 ## ENV-EMMEANS-MISSING-01 — verification row for the emmeans/Dunnett gap (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: environment worker.
