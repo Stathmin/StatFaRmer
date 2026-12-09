@@ -30,7 +30,9 @@ sf_source_r("sf_rocrate.R")
                           gwas_locus = "all:oil_pct:L01",
                           dossier_locus = gwas_locus,
                           gwas_snp = "NC_1_1_A_T",
-                          dossier_snp = gwas_snp) {
+                          dossier_snp = gwas_snp,
+                          marker_locus = gwas_locus,
+                          marker_snp = gwas_snp) {
   run_file <- file.path(fixture$root, "run.json")
   sf_run_start(
     fixture$project, "sf-test-run", date = "2026-12-08", out = run_file,
@@ -58,7 +60,11 @@ sf_source_r("sf_rocrate.R")
     ),
     sidecar, auto_unbox = TRUE
   )
-  writeLines('{"run_id":"sf-test-run"}', marker)
+  jsonlite::write_json(
+    list(run_id = "sf-test-run",
+         locus = list(locus_id = marker_locus, index_snp = marker_snp)),
+    marker, auto_unbox = TRUE
+  )
   sf_run_add_stage(
     run_file, "phenotype", "StatFaRmer::sf_export_gwas", "1.0.0",
     inputs = list.files(fixture$project, full.names = TRUE),
@@ -273,6 +279,33 @@ test_that("a dossier and GWAS row for the same locus pass the identity check", {
                        checks$check == "dossier_locus_identity", , drop = FALSE]
   expect_equal(nrow(identity), 2L)
   expect_true(all(identity$ok))
+  marker_identity <- checks[checks$stage == "marker" &
+                              checks$check == "marker_locus_identity", ,
+                            drop = FALSE]
+  expect_equal(nrow(marker_identity), 2L)
+  expect_true(all(marker_identity$ok))
+})
+
+test_that("a marker bundle for another locus fails the cross-stage identity check", {
+  for (mismatch in list(
+    list(marker_locus = "all:oil_pct:L02"),
+    list(marker_snp = "NC_1_2_A_T")
+  )) {
+    root <- tempfile("sf-run-")
+    on.exit(unlink(root, recursive = TRUE), add = TRUE)
+    fixture <- .sf_run_fixture(root)
+    run_file <- do.call(.sf_run_chain, c(list(fixture), mismatch))
+
+    checks <- sf_run_verify(run_file, stop_on_error = FALSE)
+    identity <- checks[checks$stage == "marker" &
+                         checks$check == "marker_locus_identity", , drop = FALSE]
+    expect_equal(nrow(identity), 2L)
+    expect_true(any(!identity$ok))
+    expect_false(all(checks$ok))
+    # Every other link in the chain still verifies: only identity differs.
+    expect_true(all(checks$ok[checks$check != "marker_locus_identity"]))
+    expect_error(sf_run_verify(run_file), "run chain is broken")
+  }
 })
 
 test_that("run ids are single tokens", {

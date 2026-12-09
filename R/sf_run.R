@@ -439,6 +439,33 @@ sf_run_verify <- function(run_file,
     }
   }
 
+  # The marker bundle repeats the locus; prove it is the same locus as the GWAS
+  # row, so a marker for another target cannot ride a clean hash chain.
+  marker_stage <- records[["marker"]]
+  if (!is.null(marker_stage)) {
+    bundles <- Filter(function(x) grepl("marker-bundle\\.json$", x$path),
+                      marker_stage$outputs)
+    for (file in bundles) {
+      path <- as.character(file$path)
+      resolved <- if (grepl("^(/|[A-Za-z]:)", path)) path else file.path(root, path)
+      if (!file.exists(resolved)) next
+      bundle <- jsonlite::read_json(resolved, simplifyVector = FALSE)
+      for (field in c("locus_id", "index_snp")) {
+        want <- if (is.null(gwas_locus)) NULL else gwas_locus[[field]]
+        got <- if (is.null(bundle$locus[[field]])) NULL else
+          as.character(bundle$locus[[field]])
+        same <- !is.null(want) && !is.null(got) && identical(got, want)
+        rows[[length(rows) + 1L]] <- sf_run_check_row(
+          "marker", "marker_locus_identity", same,
+          paste0(path, " locus.", field, " ",
+                 if (is.null(got)) "NA" else got,
+                 if (is.null(want)) " (no GWAS locus row)" else
+                   paste0(" vs gwas ", want))
+        )
+      }
+    }
+  }
+
   # The RO-Crate envelope must repeat the plain manifest hashes exactly.
   crate <- file.path(dirname(run_file), "ro-crate-metadata.json")
   if (file.exists(crate) && exists("sf_rocrate_checks", mode = "function")) {

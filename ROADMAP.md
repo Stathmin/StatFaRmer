@@ -3,6 +3,30 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## SF-I2-MARKER-IDENTITY — marker↔GWAS locus equality in the run verifier (2026-12-09)
+
+**Status: done (2026-12-09).** Owner: roadmap worker.
+
+The I2 dossier check compares the dossier sidecar with the GWAS row, but the
+final `marker-bundle.json` repeats the locus (`locus.locus_id`,
+`locus.index_snp`) and was never compared. A marker for another target verified
+cleanly: every hash matched, only the subject differed.
+
+- Change: `R/sf_run.R` reads each run-scoped `marker-bundle.json` in
+  `sf_run_verify()` and adds one `marker_locus_identity` row per repeated field
+  (`locus_id`, `index_snp`). A missing field or a GWAS row without the columns
+  fails; there is no fallback.
+- Test: `tests/testthat/test-sf-run.R` fixture writes a real marker bundle;
+  `.sf_run_chain()` accepts `marker_locus`, `marker_snp`, `gwas_locus` and
+  `gwas_snp`; two new tests pin the two mismatch cases and the matched case.
+- Evidence: `docs/metrics/roadmap-2026-12-09-marker-locus.md`; `signal.json`.
+- Result: mismatched marker identity cases detected 0/2 → 2/2; every existing
+  real run keeps both marker identity rows `ok`; full suite 364 pass.
+
+Acceptance: a marker bundle for another locus fails with the stage, bundle and
+both values named; the matched real chains still verify; full
+`Rscript tests/testthat.R` green.
+
 ## SF-I2-LOCUS-IDENTITY — dossier↔GWAS locus equality in the run verifier (2026-12-09)
 
 **Status: done (2026-12-09).** Owner: roadmap worker.
