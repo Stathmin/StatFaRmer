@@ -124,10 +124,33 @@
   as.numeric(vg / (vg + ve))
 }
 
+#' Is a fitted LMM's variance on the boundary (or the fit not converged)?
+#'
+#' lmerTest's Satterthwaite conversion warns with a negative eigenvalue when the
+#' residual variance sits at the zero boundary; df is undefined there. A merely
+#' singular random-effect variance (as on `project_NO3`) is handled by lmerTest
+#' and is not treated as a failure.
+.sf_blup_boundary_fit <- function(fit, tol = 1e-6) {
+  if (!inherits(fit, "lmerMod")) {
+    return(FALSE)
+  }
+  if (!isTRUE(fit@optinfo$conv$opt == 0)) {
+    return(TRUE)
+  }
+  vc <- as.data.frame(lme4::VarCorr(fit))
+  resid <- vc$vcov[vc$grp == "Residual"]
+  total <- sum(vc$vcov)
+  length(resid) == 1L && is.finite(total) && total > 0 &&
+    resid <= tol * total
+}
+
 #' Dunnett vs checks on a secondary fixed-genotype model (not the BLUP RE fit).
 #'
 #' Ranking uses `(1|G)` BLUPs; planned tests need genotype as FE so emmeans
 #' Dunnett is well-defined. Fits `.y ~ .g [+ .trt] [+ (1|.rep)] [+ (1|.tab)]`.
+#' Falls back to a fixed-effects `lm` (RE terms dropped) when the residual
+#' variance is at the zero boundary or the fit did not converge: Satterthwaite
+#' df is undefined there.
 .sf_blup_dunnett <- function(model_df,
                              checks,
                              genotype_var,
@@ -148,10 +171,11 @@
   }
   ref <- present[[1L]]
 
-  rhs <- ".g"
+  rhs_fixed <- ".g"
   if (isTRUE(has_trt) && ".trt" %in% names(model_df)) {
-    rhs <- paste(rhs, "+ .trt")
+    rhs_fixed <- paste(rhs_fixed, "+ .trt")
   }
+  rhs <- rhs_fixed
   use_lmer <- FALSE
   if (isTRUE(has_rep) && ".rep" %in% names(model_df) &&
     nlevels(model_df$.rep) >= 2L) {
@@ -164,6 +188,7 @@
     use_lmer <- TRUE
   }
   frm <- stats::as.formula(paste(".y ~", rhs))
+  frm_fixed <- stats::as.formula(paste(".y ~", rhs_fixed))
 
   fit_fe <- tryCatch(
     {
@@ -182,6 +207,33 @@
     return(list(
       message = paste0("Dunnett FE fit failed: ", conditionMessage(fit_fe))
     ))
+  }
+
+  dunnett_model <- if (inherits(fit_fe, "lmerMod")) {
+    "fixed_genotype_lmer"
+  } else {
+    "fixed_genotype_lm"
+  }
+  dunnett_note <- NULL
+  if (.sf_blup_boundary_fit(fit_fe)) {
+    fit_lm <- tryCatch(
+      stats::lm(frm_fixed, data = model_df),
+      error = function(e) e
+    )
+    if (inherits(fit_lm, "error")) {
+      return(list(message = paste0(
+        "Dunnett boundary/singular RE fit and fixed-effects fallback failed: ",
+        conditionMessage(fit_lm)
+      )))
+    }
+    fit_fe <- fit_lm
+    frm <- frm_fixed
+    dunnett_model <- "fixed_genotype_lm"
+    dunnett_note <- paste0(
+      "Dunnett fit: residual variance at the zero boundary (or fit not ",
+      "converged); fell back to fixed-effects lm without the random terms, ",
+      "so Satterthwaite df was not used."
+    )
   }
 
   emm <- tryCatch(
@@ -209,7 +261,8 @@
   }
   out <- as.data.frame(ctr)
   attr(out, "dunnett_ref") <- ref
-  attr(out, "dunnett_model") <- "fixed_genotype"
+  attr(out, "dunnett_model") <- dunnett_model
+  attr(out, "dunnett_note") <- dunnett_note
   attr(out, "dunnett_formula") <- paste(deparse(frm, width.cutoff = 500L), collapse = " ")
   out
 }
@@ -490,6 +543,8 @@ fitBlupModels <- function(data,
   dunnett_message <- NULL
   if (is.list(dunnett) && !is.data.frame(dunnett) && !is.null(dunnett$message)) {
     dunnett_message <- dunnett$message
+  } else if (is.data.frame(dunnett) && !is.null(attr(dunnett, "dunnett_note"))) {
+    dunnett_message <- attr(dunnett, "dunnett_note")
   }
   # Relabel contrast genotype column if present
   if (is.data.frame(dunnett) && ".g" %in% names(dunnett)) {
@@ -517,6 +572,7 @@ fitBlupModels <- function(data,
     top_k = top_k,
     checks = checks,
     dunnett = dunnett,
+    dunnett_model = attr(dunnett, "dunnett_model"),
     dunnett_message = dunnett_message,
     message = dunnett_message
   )

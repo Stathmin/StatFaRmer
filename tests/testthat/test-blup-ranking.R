@@ -89,17 +89,24 @@ test_that("checks non-NULL yields Dunnett contrast data.frame", {
   skip_if_not_installed("lme4")
   skip_if_not_installed("emmeans")
   collapsed <- .sf_collapsed_mini()
-  out <- fitBlupModels(
-    data = collapsed,
-    trait = "mean",
-    apply_spatial = FALSE,
-    checks = "cvA"
+  out <- NULL
+  expect_no_warning(
+    out <- fitBlupModels(
+      data = collapsed,
+      trait = "mean",
+      apply_spatial = FALSE,
+      checks = "cvA"
+    )
   )
   expect_true(isTRUE(out$success))
   expect_true(is.data.frame(out$meta$dunnett))
   expect_gt(nrow(out$meta$dunnett), 0L)
   expect_true(any(grepl("p.?value|p.value|pvalue", names(out$meta$dunnett), ignore.case = TRUE)))
-  expect_null(out$meta$dunnett_message)
+  # mini fixture: residual variance collapses to ~0 (variance partition is
+  # unidentified), so the Dunnett fit falls back to a fixed-effects lm
+  # instead of a non-converged lmer.
+  expect_equal(attr(out$meta$dunnett, "dunnett_model"), "fixed_genotype_lm")
+  expect_match(out$meta$dunnett_message, "fixed-effects lm")
 })
 
 test_that("skipped spatial keeps original trait in formula and meta$y_col", {
