@@ -42,6 +42,48 @@ variance is `5.998858e-15`, `lmerTest`'s Satterthwaite df collapsed to 0, and
   repeat block, so two Dunnett estimates move by 0.167; the ranking table does
   not move.
 
+## F-SF-BLUP-CONVERGENCE-1 — the convergence fix reproduces; the quoted boundary variance is the no-table variant (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: stats worker.
+
+Orchestrator finding from `SF-BLUP-CONVERGENCE`: the checks path returned
+Satterthwaite `df = 0` from a non-converged Dunnett lmer, and `fitBlupModels()`
+now falls back to `lm` and reports it in `meta$dunnett_message`. This row
+re-measures every behavioural claim on the branch and makes the probe a
+committed command.
+
+- **Правка.** Added `scripts/verify_blup_convergence.R` (one command:
+  `/opt/R-4.6.1/bin/Rscript scripts/verify_blup_convergence.R`). It rebuilds
+  the mini-fixture Dunnett lmer, reproduces the pre-fix `lmerTest` warning and
+  `df ≈ 0` frame, runs the shipped `fitBlupModels(checks = "cvA")`, compares the
+  BLUP table with the committed RDS, and probes `project_NO3` for the
+  too-broad-trigger guard. No R source and no test changed.
+- **Проверка.** Mini fixture: the boundary Dunnett fit
+  `.y ~ .g + (1|.rep) + (1|.tab)` has residual variance `6.532584e-15` of total
+  `1.562643e-02` (ratio `4.18e-13`), optimizer code 0, and
+  `.sf_blup_boundary_fit()` is `TRUE`. The quoted `5.998858e-15` is the
+  `.y ~ .g + (1|.rep)` variant (without the table RE), which is not the shipped
+  formula. On that lmer the old path still yields three `Model failed to
+  converge ... -1.4e-05` warnings and `df = 0.001986` (prints 0),
+  `p = 0.9591`; the shipped path yields 0 warnings, `fixed_genotype_lm`,
+  `df = 8`, `SE = 0.2357023`, `p` in `2.85e-05 .. 1.47e-08` and a populated
+  message; `max(abs(BLUP − expected RDS)) = 0` with identical levels/ranks.
+  `project_NO3` keeps `fixed_genotype_lmer`, 0 warnings, message `NULL`,
+  singular `TRUE`, converged `TRUE`, 34 contrast rows,
+  `df 170.0203 .. 171.0796`; repeat variance is 0 but residual variance is
+  `201.30`, so `.sf_blup_boundary_fit()` is `FALSE`. The parent row's
+  `169.9961 .. 171.1799` did not come from a committed probe and is
+  selection-dependent (all merged clusters here). Targeted file:
+  `FAIL 0 | WARN 0 | SKIP 0 | PASS 29`. Evidence:
+  `docs/metrics/f-sf-blup-convergence-1-2026-12-10.md`.
+- **Блокер.** None.
+- **Следствие.** The fix's behaviour is confirmed: no `df = 0` frame, a
+  populated message, untouched BLUPs, and no false fallback on a singular but
+  non-boundary real fit. Two evidence figures in `SF-BLUP-CONVERGENCE` are
+  imprecise (the boundary variance belongs to the no-table model; the
+  `project_NO3` df range had no committed command). The new script is the
+  reproducible source of truth.
+
 ## F-SF-BLUP-SOY325-02 — the 6/20 top-cultivar change is the confounded table term, not BLUP shrinkage (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: stats worker.
