@@ -137,7 +137,26 @@ x_fixed <- stats::model.matrix(~ .g + .tab, data = model_df)
 rank_fixed <- qr(x_fixed)$rank
 cat("fixed design ~ cultivar + table: ncol", ncol(x_fixed), " rank", rank_fixed,
     " deficiency", ncol(x_fixed) - rank_fixed, "\n")
-stopifnot(ncol(x_fixed) - rank_fixed == length(tab_sizes) - 1L)  # 41 = tables - 1
+stopifnot(ncol(x_fixed) - rank_fixed == length(tab_sizes) - 1L)  # 40 = tables - 1
+
+alias_msg <- character(0)
+alias_handler <- function(cnd) {
+  txt <- conditionMessage(cnd)
+  if (grepl("rank deficient", txt)) alias_msg <<- txt
+  if (inherits(cnd, "message")) {
+    invokeRestart("muffleMessage")
+  } else {
+    invokeRestart("muffleWarning")
+  }
+}
+invisible(withCallingHandlers(
+  lme4::lmer(.y ~ .g + .tab + (1 | .rep),
+             data = model_df, REML = TRUE, control = ctrl),
+  message = alias_handler, warning = alias_handler
+))
+cat("fixed .g + .tab fit:", sub("\n$", "", alias_msg), "\n")
+stopifnot(length(alias_msg) > 0L, grepl("rank deficient", alias_msg),
+          grepl("dropping 40 columns", alias_msg, fixed = TRUE))
 
 # --- identifiability of the two variance components -------------------------
 vg_nest <- as.numeric(lme4::VarCorr(
@@ -207,13 +226,14 @@ stopifnot(stats::cor(tre, tab_mean_dev[names(tre)]) > 0.99)
 
 bands <- list(`1-20` = 1:20, `21-50` = 21:50, `51-100` = 51:100,
               `101-200` = 101:200, `201-325` = 201:325)
-cat("\nband     n  mean|shift| max|shift| rho\n")
+cat("\nband     n  mean|shift| max|shift| rho   (bands are BLUP rank positions)\n")
 for (nm in names(bands)) {
   ix <- bands[[nm]]
-  cat(sprintf("%-8s %3d %10.1f %10.0f %s\n", nm, length(ix),
-              mean(abs(rank_blup[ix] - rank_blue[ix])),
-              max(abs(rank_blup[ix] - rank_blue[ix])),
-              formatC(stats::cor(blup[g][ix], blue[g][ix], method = "spearman"),
+  sel <- names(which(rank_blup >= min(ix) & rank_blup <= max(ix)))
+  cat(sprintf("%-8s %3d %10.1f %10.0f %s\n", nm, length(sel),
+              mean(abs(rank_blup[sel] - rank_blue[sel])),
+              max(abs(rank_blup[sel] - rank_blue[sel])),
+              formatC(stats::cor(blup[sel], blue[sel], method = "spearman"),
                       format = "f", digits = 3)))
 }
 
