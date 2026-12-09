@@ -22,7 +22,7 @@ could not read the file.
   sections 4/27 → 27/27, non-uniform 23 → 0, each of the four labels 27/27; the
   old file's 22 `Evidence`, 14 `Change`, 13 `Result` and 11 `Test` top-level
   labels are gone. Evidence:
-  `docs/metrics/roadmap-field-taxonomy-2026-12-10.md`.
+  `docs/metrics/f-roadmap-field-taxonomy-2026-12-10.md`.
 - **Блокер.** None.
 - **Следствие.** The board can parse every row with one field set; new rows
   inherit the same four labels from this section and the two most recent
