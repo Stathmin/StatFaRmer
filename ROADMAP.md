@@ -3,6 +3,41 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## ENV-EMMEANS-MISSING — Dunnett-vs-checks assertions actually run (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: environment worker.
+
+`fitBlupModels(checks = ...)` builds its Dunnett contrast through
+`emmeans::emmeans()` / `emmeans::contrast(method = "dunnett")` in
+`shiny/common/blup_ranking.R`. `emmeans` was absent from
+`/opt/R-4.6.1/lib/R/library`, so `test-blup-ranking.R:90` skipped on
+`skip_if_not_installed("emmeans")` and the checks branch stayed unverified
+while the suite still reported green.
+
+- **Правка.** `emmeans` 1.11.2-8 and its imports `estimability` 1.5.1,
+  `mvtnorm` 1.3-3 and `numDeriv` 2016.8-1.1 are installed into the pinned
+  interpreter `/opt/R-4.6.1`. Those are exactly the versions `renv.lock`
+  already records (`Source: Repository`), so the lockfile needed no edit and a
+  fresh `renv::restore()` installs the same set. No R source changed.
+- **Проверка.** `test_file("tests/testthat/test-blup-ranking.R")` gives
+  `27 pass, 0 fail, 0 skip, 0 warn`; the checks test contributes 5 passing
+  assertions instead of a skip. The probe in
+  `docs/metrics/env-emmeans-missing-2026-12-10.md` fits `checks = "cvA"` and
+  returns `success = TRUE`, `meta$dunnett_message` NULL and a 3-row
+  `summary_emm` data frame with `contrast, estimate, SE, df, z.ratio, p.value`
+  (`cvB - cvA` … `cvD - cvA`, all `p.value < .0001`, FDR over 3 tests).
+- **Блокер.** None. `requireNamespace("emmeans")` is TRUE and the Dunnett
+  assertion executes.
+- **Следствие.** The `checks` branch of `fitBlupModels()` now has executed
+  coverage. The `SF-BLUP-DR-ROW` row's "1 skip: `emmeans` absent" caveat no
+  longer applies. `lmerTest` is still absent, so `emmeans` silently drops the
+  requested `satterthwaite` df and reports asymptotic `df = Inf`; the contrast
+  still runs, and installing `lmerTest` is a separate decision.
+
+Acceptance: the checks path runs and asserts a non-empty Dunnett frame with a
+p-value column and no `dunnett_message`; `test-blup-ranking.R` reports
+`0 skip`.
+
 ## ENV-PSYCH-MISSING-03 — suite entrypoint exits non-zero on a red suite (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: environment worker.
