@@ -34,7 +34,7 @@ from.
   Within all 41 tables the BLUP/BLUE rho is exactly 1.0000;
   `cor(BLUP − BLUE, table ranef)` = −0.9866. The six cultivars that leave the
   top-20 sit on tables with ranef +15.5 … +40.2; the six entrants sit on tables
-  with ranef +0.5 … +2.4. Evidence:
+  with ranef −2.0 … +2.4. Evidence:
   `docs/metrics/f-sf-blup-soy325-02-2026-12-10.md`.
 - **Блокер.** None.
 - **Следствие.** The 14/20 overlap and the 0.716/0.439 rho are real as numbers
