@@ -28,7 +28,8 @@ not installed in `/opt/R-4.6.1`, so `psych::ICC()` was unavailable and
   `FALSE` for the `psych` probe.
 - **Следствие.** The S2 suite is green and reproducible from the lockfile, so
   `S-ICC-UNBALANCED` / `SF-S2-REPEATABILITY` acceptance records no longer ride
-  on an environment gap. Evidence: `docs/metrics/env-psych-missing-2026-12-10.md`.
+  on an environment gap. Evidence: `docs/metrics/f-env-psych-missing-01-2026-12-10.md`
+  (detailed measurements: `docs/metrics/env-psych-missing-2026-12-10.md`).
 
 Acceptance: `requireNamespace("psych", quietly=TRUE)` is `TRUE` and reports
 2.6.9; `renv.lock` carries `psych` 2.6.9; `test-sf-repeatability.R` passes
