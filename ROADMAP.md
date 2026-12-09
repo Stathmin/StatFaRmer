@@ -3,6 +3,45 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## SF-BLUP-CONVERGENCE — the checks path no longer fits a non-converged lmer (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: stats worker.
+
+`test-blup-ranking.R:92` (`checks non-NULL yields Dunnett contrast data.frame`)
+emitted three `Model failed to converge with 1 negative eigenvalue: -1.4e-05`
+warnings from the `lme4::lmer` Dunnett fit inside `.sf_blup_dunnett()`. The
+test passed because the warnings were unasserted: the mini fixture's residual
+variance is `5.998858e-15`, `lmerTest`'s Satterthwaite df collapsed to 0, and
+`meta$dunnett_message` was `NULL`, so the contrast looked trustworthy.
+
+- **Правка.** Added `.sf_blup_boundary_fit()` and a fixed-effects fallback in
+  `shiny/common/blup_ranking.R`: when the Dunnett fit's residual variance is
+  `<= 1e-6` of the total (or `optinfo$conv$opt != 0`), refit the same fixed
+  part as `lm` with the RE terms dropped, and record it in
+  `meta$dunnett_model` (`fixed_genotype_lmer` / `fixed_genotype_lm`) and
+  `meta$dunnett_message`. The BLUP ranking fit is untouched. The checks test
+  now asserts `expect_no_warning()`, the `fixed_genotype_lm` fallback and the
+  populated message instead of `expect_null(dunnett_message)`.
+- **Проверка.** `test_file("tests/testthat/test-blup-ranking.R")`:
+  `FAIL 0 | WARN 3 | SKIP 0 | PASS 27` before →
+  `FAIL 0 | WARN 0 | SKIP 0 | PASS 29` after. `Rscript tests/testthat.R`:
+  `FAIL 0 | WARN 4 | SKIP 1 | PASS 443` (3 `Model failed to converge` lines,
+  EXIT=0) before → `FAIL 0 | WARN 1 | SKIP 1 | PASS 445` (0 such lines, EXIT=0)
+  after; the remaining warning is the pre-existing X11 one in
+  `test-sf-qc-report.R`. Mini fixture now returns `fixed_genotype_lm`,
+  `df = 8`, `SE = 0.2357`, `p < .0001` and a populated message; the BLUP table
+  is bit-identical (`max(abs(blup − expected RDS)) = 0`). `project_NO3` keeps
+  the lmer branch (`df 169.9961–171.1799`, 0 warnings, message `NULL`) despite
+  its zero `(1|repeat)` variance, so the fallback does not fire on real data.
+  Evidence: `docs/metrics/sf-blup-convergence-2026-12-10.md`.
+- **Блокер.** None.
+- **Следствие.** The 326-cultivar screen keeps Satterthwaite inference on the
+  LMM branch; if a screen ever hits a zero-boundary residual variance or an
+  optimizer failure, the Dunnett table now carries an explicit message instead
+  of a `df = 0` frame. On the degenerate mini fixture the fallback drops the
+  repeat block, so two Dunnett estimates move by 0.167; the ranking table does
+  not move.
+
 ## F-SF-BLUP-SOY325-02 — the 6/20 top-cultivar change is the confounded table term, not BLUP shrinkage (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: stats worker.
