@@ -3,6 +3,31 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## ROADMAP-FIELD-TAXONOMY — every roadmap section uses the board's four fields (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: roadmap worker.
+
+The board parses one field set per roadmap row: правка, проверка, блокер and
+следствие. `SF-BLUP-DR-ROW` used those labels, but the older rows carried
+English or one-off labels (`Change`, `Test`, `Evidence`, `Result`, `Code`,
+`Estimator`, …) and only 5/27 had an explicit blocker, so a uniform parser
+could not read the file.
+
+- **Правка.** Every `##` section now has exactly one `**Правка.**`,
+  `**Проверка.**`, `**Блокер.**` and `**Следствие.**` top-level bullet, in that
+  order. Former sub-labels stay as nested bullets or continuation lines inside
+  the matching board field; no prose, code, hash or acceptance text was
+  dropped.
+- **Проверка.** The section-field check on the old and new file: uniform
+  sections 4/27 → 27/27, non-uniform 23 → 0, each of the four labels 27/27; the
+  old file's 22 `Evidence`, 14 `Change`, 13 `Result` and 11 `Test` top-level
+  labels are gone. Evidence:
+  `docs/metrics/roadmap-field-taxonomy-2026-12-10.md`.
+- **Блокер.** None.
+- **Следствие.** The board can parse every row with one field set; new rows
+  inherit the same four labels from this section and the two most recent
+  examples.
+
 ## F-ENV-EMMEANS-MISSING-02 — lmerTest pinned so Satterthwaite df is computed (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: environment worker.
@@ -107,18 +132,19 @@ inspected the result, so a red suite printed its failures and still exited 0.
 The `ENV-PSYCH-MISSING` run recorded `[ FAIL 7 | WARN 1 | SKIP 2 | PASS 431 ]`
 yet returned status 0, so an exit-code-only CI gate accepted it.
 
-- **Change.** `tests/testthat.R` keeps `stop_on_failure = FALSE` so every file
+- **Правка.** `tests/testthat.R` keeps `stop_on_failure = FALSE` so every file
   still runs, then reads `as.data.frame(results)` and calls
   `quit(status = 1)` when any `failed` count is positive or any `error` is
   `TRUE`. Warnings and skips do not fail the process.
-- **Evidence.** `docs/metrics/f-env-psych-missing-03-2026-12-10.md` runs the
+- **Проверка.** `docs/metrics/f-env-psych-missing-03-2026-12-10.md` runs the
   real entrypoint against controlled test directories: failing and erroring
   suites go from exit 0 to exit 1, while warning-only, skip-only and green
   suites stay at exit 0.
-- **Result.** The gate now signals a red suite with a non-zero status, so the
-  `ENV-PSYCH-MISSING` replay would exit 1 with `FAIL 7` instead of 0.
-- **Not changed.** No test expectation, no package version, no `renv.lock`
-  entry; the suite's own pass/fail decision is untouched.
+- **Блокер.** None.
+- **Следствие.** The gate now signals a red suite with a non-zero status, so
+  the `ENV-PSYCH-MISSING` replay would exit 1 with `FAIL 7` instead of 0.
+  - **Not changed.** No test expectation, no package version, no `renv.lock`
+    entry; the suite's own pass/fail decision is untouched.
 
 Acceptance: a test directory with one failed or one errored test makes
 `Rscript tests/testthat.R` exit 1 while still printing the full `[ FAIL n ]`
@@ -200,11 +226,12 @@ both files, their tests and the gate result. No code change.
 - **Следствие.** The board now has one row joining the two shipped helpers,
   their consumer modules and their tests, so a later worker does not
   re-discover them. No API, dependency or behaviour change.
-- Evidence: `docs/metrics/sf-blup-dr-roadmap-2026-12-09.md`.
+  Evidence: `docs/metrics/sf-blup-dr-roadmap-2026-12-09.md`.
 
 Acceptance: `grep -c '^## ' ROADMAP.md` = 21; this section carries all four
 field labels; the full-suite run exits 0 and its pass count is quoted here and
 in the evidence file.
+
 ## ENV-PSYCH-MISSING-02 — lockfile declares the pinned interpreter's R series (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: environment worker.
@@ -215,19 +242,21 @@ in the evidence file.
 reported a mismatch, so a fresh `renv::restore()` on the pinned interpreter was
 not certified to reproduce the measured environment.
 
-- Change: `renv.lock` `R.Version` is raised from `4.5.1` to `4.6.1` by renv's
-  lockfile writer (`renv:::renv_lockfile_write`), so the field keeps renv's own
-  encoding of `R.version` major.minor. The 187 package records are unchanged
-  byte for byte; the diff is one line.
-- Evidence: `docs/metrics/f-env-psych-missing-02-2026-12-10.md` records the
+- **Правка.** `renv.lock` `R.Version` is raised from `4.5.1` to `4.6.1` by
+  renv's lockfile writer (`renv:::renv_lockfile_write`), so the field keeps
+  renv's own encoding of `R.version` major.minor. The 187 package records are
+  unchanged byte for byte; the diff is one line.
+- **Проверка.** `docs/metrics/f-env-psych-missing-02-2026-12-10.md` records the
   before/after gate (`FALSE` → `TRUE`), the `renv_load_r()` messages and the
   package-set equality check against `main`.
-- Result: `renv_status_check_version()` returns `TRUE` (was `FALSE`) and
+- **Блокер.** None.
+- **Следствие.** `renv_status_check_version()` returns `TRUE` (was `FALSE`) and
   `renv_load_r()` no longer prints `lockfile was generated with R 4.5.1`. A
   scratch restore with `packages = character(0)` completes, but that path does
   not run the gate itself, so the gate functions are the evidence.
-- Not changed: no `.Rprofile`; tests keep running against the pinned
-  interpreter's system library, as before. Rationale and risk in the artefact.
+  - **Not changed.** No `.Rprofile`; tests keep running against the pinned
+    interpreter's system library, as before. Rationale and risk in the
+    artefact.
 
 Acceptance: `jsonlite::fromJSON("renv.lock")$R$Version` equals the interpreter's
 major.minor (`4.6.1`); `renv:::renv_status_check_version()` is `TRUE`;
@@ -245,17 +274,18 @@ that upgraded a rejected design or a failing check to a passing one, with every
 stage hash re-recorded, verified cleanly. The bundle's `locus.trait`, `chr` and
 `bp` were also never read although the cited GWAS row carries them.
 
-- Change: `R/sf_run.R` extends `gwas_locus` with `trait`, `chr`, `bp` and
+- **Правка.** `R/sf_run.R` extends `gwas_locus` with `trait`, `chr`, `bp` and
   `marker_locus_identity` to five fields; the marker block adds one
   `marker_panel_check` row per copied panel field (4 tiers + 15 checks + 5
   power = 24), with the same 1e-9 relative tolerance as the GWAS identity
   rows. `norm()`/`same_value()` now live at function scope for all blocks.
-- Test: `tests/testthat/test-sf-run.R` fixture panel gains the copied columns;
+- **Проверка.** `tests/testthat/test-sf-run.R` fixture panel gains the copied columns;
   `.sf_run_chain()` writes the bundle's locus position, tiers, checks and power
   and accepts one-field overrides. The matched test pins 5 identity and 24
   panel-check rows; a new test pins 8 single-field forgeries.
-- Evidence: `docs/metrics/roadmap-2026-12-09-marker-checks.md`; `signal.json`.
-- Result: single-field bundle forgeries detected 0/8 → 8/8; the real
+  Evidence: `docs/metrics/roadmap-2026-12-09-marker-checks.md`; `signal.json`.
+- **Блокер.** None.
+- **Следствие.** single-field bundle forgeries detected 0/8 → 8/8; the real
   `sf-i2-2026-12-08` chain verifies 114/114 checks (was 87), all 27 new rows
   `ok`; full suite 443 pass.
 
@@ -273,21 +303,22 @@ The run-scoped `gwas-locus.tsv` copies 15 columns from GWASILIY
 rows. A copied `genes`, `effect` or annotation value edited with every stage
 hash re-recorded verified cleanly.
 
-- Change: `R/sf_run.R` adds `sf_run_locus_fields` and
+- **Правка.** `R/sf_run.R` adds `sf_run_locus_fields` and
   `sf_run_annotation_fields`; `sf_run_verify()` reads the row's `source_table`
   and `annotation_source`, selects the row whose `locus_id` matches, and adds
   one `gwas_source_identity` / `gwas_annotation_identity` row per copied field
   plus one `gwas_source_hash` / `gwas_annotation_hash` row per recorded digest.
   A missing table, row or column fails. Numeric fields compare with a 1e-9
   relative tolerance.
-- Test: `tests/testthat/test-sf-run.R` writes a real two-row locus and
+- **Проверка.** `tests/testthat/test-sf-run.R` writes a real two-row locus and
   annotation table and builds the GWAS row from them; the matched test pins 15
   source identity rows, 4 annotation identity rows and both hash rows; a new
   test pins the changed-gene, changed-annotation and changed-source-hash cases
   with the rest of the chain green.
-- Evidence: `docs/metrics/roadmap-2026-12-09-source-identity.md`;
+  Evidence: `docs/metrics/roadmap-2026-12-09-source-identity.md`;
   `signal.json`.
-- Result: mismatched copied cases detected 0/3 → 3/3; the real
+- **Блокер.** None.
+- **Следствие.** mismatched copied cases detected 0/3 → 3/3; the real
   `sf-i2-2026-12-08` chain verifies 86/86 checks (was 66), all 20 new checks
   `ok`; full suite 417 pass.
 
@@ -305,19 +336,20 @@ The run-scoped `gwas-locus.tsv` carries eight cited locus-evidence fields plus
 stage input. The verifier never re-read the cited row, so an edited `h2_locus`
 or any other cited value with every stage hash re-recorded verified cleanly.
 
-- Change: `R/sf_run.R` resolves the row's `evidence_source` in
+- **Правка.** `R/sf_run.R` resolves the row's `evidence_source` in
   `sf_run_verify()`, selects the row whose `locus_id` matches, and adds one
   `gwas_evidence_identity` row per cited field plus one `gwas_evidence_hash` row
   for the recorded digest. Missing source, row or column fails; a row without
   any evidence field is skipped. Numeric fields compare with a 1e-9 relative
   tolerance because `write.table()` keeps 15 significant digits.
-- Test: `tests/testthat/test-sf-run.R` writes a real two-row evidence table and
+- **Проверка.** `tests/testthat/test-sf-run.R` writes a real two-row evidence table and
   builds the GWAS row from the row it cites; the matched test pins 8 identity
   rows and the hash row; a new test pins the changed-field and changed-hash
   cases with the rest of the chain green.
-- Evidence: `docs/metrics/roadmap-2026-12-09-evidence-identity.md`;
+  Evidence: `docs/metrics/roadmap-2026-12-09-evidence-identity.md`;
   `signal.json`.
-- Result: mismatched cited evidence detected 0/2 → 2/2; the real
+- **Блокер.** None.
+- **Следствие.** mismatched cited evidence detected 0/2 → 2/2; the real
   `sf-i2-2026-12-08` chain verifies 66/66 checks, including 8 identity rows and
   the evidence hash `2ccfa121…`; full suite 399 pass.
 
@@ -336,16 +368,17 @@ the verifier only hashed the panel and compared the bundle locus with the GWAS
 row. A bundle that named another assay, or carried another row's primers, with
 every hash re-recorded verified cleanly.
 
-- Change: `R/sf_run.R` re-reads the bundle's `source.path` panel CSV in
+- **Правка.** `R/sf_run.R` re-reads the bundle's `source.path` panel CSV in
   `sf_run_verify()`, selects the row whose `locus` equals
   `source.panel_locus`, and adds one `marker_panel_identity` row per copied
   identity field (`assay_id`, `panel_locus`, `index_snp`) plus one
   `marker_panel_sequence` row per sequence. A missing row or field fails.
-- Test: `tests/testthat/test-sf-run.R` writes a real panel row and marker
+- **Проверка.** `tests/testthat/test-sf-run.R` writes a real panel row and marker
   bundle; the matched test pins 3 identity and 5 sequence rows; a new test pins
   the wrong-assay and wrong-sequence cases with the rest of the chain green.
-- Evidence: `docs/metrics/roadmap-2026-12-09-marker-panel.md`; `signal.json`.
-- Result: mismatched marker panel fields detected 0/2 → 2/2; the real
+  Evidence: `docs/metrics/roadmap-2026-12-09-marker-panel.md`; `signal.json`.
+- **Блокер.** None.
+- **Следствие.** mismatched marker panel fields detected 0/2 → 2/2; the real
   `sf-i2-2026-12-08` chain verifies with all 8 panel checks `ok`; full suite
   388 pass.
 
@@ -364,16 +397,17 @@ read. The phenotype export's `phenotypes.csv` and the GWAS stage's
 key downstream, so a row copied from another run with every hash re-recorded
 verified cleanly.
 
-- Change: `R/sf_run.R` reads each run-scoped `.tsv`/`.csv` output in
+- **Правка.** `R/sf_run.R` reads each run-scoped `.tsv`/`.csv` output in
   `sf_run_verify()` and adds one `row_run_id` check per file when a `run_id`
   column is present: every value must equal the registry's `run_id`. A foreign,
   blank or `NA` value fails; a table without the column is skipped.
-- Test: `tests/testthat/test-sf-run.R` fixture writes a real phenotype row and
+- **Проверка.** `tests/testthat/test-sf-run.R` fixture writes a real phenotype row and
   accepts `phenotype_run_id`/`gwas_run_id`; the matched test pins two
   `row_run_id` rows; a new test pins the two foreign-id cases with the rest of
   the chain green.
-- Evidence: `docs/metrics/roadmap-2026-12-09-row-run-id.md`; `signal.json`.
-- Result: foreign run_id rows detected 0/2 → 2/2; the real
+  Evidence: `docs/metrics/roadmap-2026-12-09-row-run-id.md`; `signal.json`.
+- **Блокер.** None.
+- **Следствие.** foreign run_id rows detected 0/2 → 2/2; the real
   `sf-i2-2026-12-08` chain verifies with both `row_run_id` checks `ok`; full
   suite 376 pass.
 
@@ -390,15 +424,16 @@ final `marker-bundle.json` repeats the locus (`locus.locus_id`,
 `locus.index_snp`) and was never compared. A marker for another target verified
 cleanly: every hash matched, only the subject differed.
 
-- Change: `R/sf_run.R` reads each run-scoped `marker-bundle.json` in
+- **Правка.** `R/sf_run.R` reads each run-scoped `marker-bundle.json` in
   `sf_run_verify()` and adds one `marker_locus_identity` row per repeated field
   (`locus_id`, `index_snp`). A missing field or a GWAS row without the columns
   fails; there is no fallback.
-- Test: `tests/testthat/test-sf-run.R` fixture writes a real marker bundle;
+- **Проверка.** `tests/testthat/test-sf-run.R` fixture writes a real marker bundle;
   `.sf_run_chain()` accepts `marker_locus`, `marker_snp`, `gwas_locus` and
   `gwas_snp`; two new tests pin the two mismatch cases and the matched case.
-- Evidence: `docs/metrics/roadmap-2026-12-09-marker-locus.md`; `signal.json`.
-- Result: mismatched marker identity cases detected 0/2 → 2/2; every existing
+  Evidence: `docs/metrics/roadmap-2026-12-09-marker-locus.md`; `signal.json`.
+- **Блокер.** None.
+- **Следствие.** mismatched marker identity cases detected 0/2 → 2/2; every existing
   real run keeps both marker identity rows `ok`; full suite 364 pass.
 
 Acceptance: a marker bundle for another locus fails with the stage, bundle and
@@ -414,15 +449,16 @@ the GWAS output, but the sidecar's `locus_id`/`index_snp` were never compared
 with the GWAS row. A dossier for another locus verified cleanly: every hash
 matched, only the subject differed.
 
-- Change: `R/sf_run.R` reads the first run-scoped GWAS `.tsv` in
+- **Правка.** `R/sf_run.R` reads the first run-scoped GWAS `.tsv` in
   `sf_run_verify()` and adds one `dossier_locus_identity` row per sidecar field
   (`locus_id`, `index_snp`). A missing field or a GWAS row without the columns
   fails; there is no fallback.
-- Test: `tests/testthat/test-sf-run.R` fixture carries both fields; chain
+- **Проверка.** `tests/testthat/test-sf-run.R` fixture carries both fields; chain
   builder accepts `gwas_locus`, `dossier_locus`, `gwas_snp`, `dossier_snp`; two
   new tests pin the two mismatch cases and the matched case.
-- Evidence: `docs/metrics/roadmap-2026-12-09-dossier-locus.md`; `signal.json`.
-- Result: mismatched identity cases detected 0/2 → 2/2; on the real chain,
+  Evidence: `docs/metrics/roadmap-2026-12-09-dossier-locus.md`; `signal.json`.
+- **Блокер.** None.
+- **Следствие.** mismatched identity cases detected 0/2 → 2/2; on the real chain,
   `--locus L03` with the L01 dossier now stops with two failed
   `dossier_locus_identity` checks, while the matched run verifies in 44 checks;
   full suite 352 pass.
@@ -439,15 +475,16 @@ G1 (`GWASILIY::locus_evidence_table()`) publishes `locus-evidence.tsv`, but the
 I2 four-stage run still projected only `gwas-loci.tsv` plus the annotation, so
 the dossier and case study cited evidence the registry never carried.
 
-- Change: `R/sf_run.R` adds `sf_run_locus_evidence()`; `scripts/reproduce.R`
+- **Правка.** `R/sf_run.R` adds `sf_run_locus_evidence()`; `scripts/reproduce.R`
   joins eight cited fields (`h2_locus`, `cs_source`, `cs_size`, `cs_pip`,
   `replication_status`, `validate_scan`, `validate_n_years`, `loo_status`) into
   the run-scoped `gwas-locus.tsv` and records `evidence_source` plus
   `evidence_sha256`. The table is a stage input, so verification hashes it.
-- Test: `tests/testthat/test-sf-run.R` pins the join, the field set, and the
+- **Проверка.** `tests/testthat/test-sf-run.R` pins the join, the field set, and the
   missing-locus and missing-table errors.
-- Evidence: `docs/metrics/roadmap-2026-12-09-i2-evidence.md`; `signal.json`.
-- Result: cited evidence fields in the run's GWAS stage 0/8 → 8/8; columns
+  Evidence: `docs/metrics/roadmap-2026-12-09-i2-evidence.md`; `signal.json`.
+- **Блокер.** None.
+- **Следствие.** cited evidence fields in the run's GWAS stage 0/8 → 8/8; columns
   27 → 37; chain verifies with the upstream evidence hash `2ccfa121…`; same
   `run_id` rerun gives the same `gwas-locus.tsv` sha256; full suite 340 pass.
 
@@ -466,13 +503,14 @@ recorded that residual risk without a measured case. A project whose file names
 differ only by case (`Zeta.csv` vs `alpha.csv`) produced two different JSON
 bytes and `sha256` under `C` and `en_US.UTF-8`.
 
-- Change: `R/sf_project_manifest.R` sorts the file list with
+- **Правка.** `R/sf_project_manifest.R` sorts the file list with
   `method = "radix"` (C collation), the same rule S1 uses for export rows.
-- Test: `tests/testthat/test-sf-project-manifest.R` pins the C-locale file order
+- **Проверка.** `tests/testthat/test-sf-project-manifest.R` pins the C-locale file order
   and writes the manifest under `C` and `en_US.UTF-8` with one `run_id`,
   asserting equal `sha256`.
-- Evidence: `docs/metrics/roadmap-2026-12-09.md`; `signal.json`.
-- Result: locale-invariant manifests 0/1 → 1/1 on the collation-sensitive
+  Evidence: `docs/metrics/roadmap-2026-12-09.md`; `signal.json`.
+- **Блокер.** None.
+- **Следствие.** locale-invariant manifests 0/1 → 1/1 on the collation-sensitive
   fixture; both real projects produce the same manifest bytes as before the
   change, so no published hash moves.
 
@@ -490,26 +528,29 @@ design:
 
     phenotype -> gwas -> dossier -> marker
 
-- Registry: `R/sf_run.R` grows the default stage order to four and keeps the
+- **Правка.** `R/sf_run.R` grows the default stage order to four and keeps the
   old three-stage order available through `sf_run_verify(expected = ...)`.
-- GWAS stage: read `GWASILIY/results/tables/gwas-loci.tsv` plus
-  `locus-annotation-v2.tsv` for the selected locus instead of the fine-map
-  table only; write one run-scoped `gwas-locus.tsv` with the shared `run_id`.
-- Dossier stage: copy the published Merovingen dossier unchanged into
-  `results/runs/<run_id>/dossier/` and add a sidecar with the source path,
-  source `sha256`, upstream dossier `run_id` and the shared `run_id`. No write
-  into Merovingen.
-- Marker stage: build `marker-bundle.json` from the real T4 validation-panel
-  row (assay id, sequences, checks, source path and `sha256`); do not invent a
-  PDF or ST.26 file while T5 code is absent.
-- Envelope: `results/runs/<run_id>/ro-crate-metadata.json`, RO-Crate 1.1 with
-  the W3C PROV-O prefix, one typed entity per stage artifact plus
-  `prov:Activity`, `prov:used`, `prov:wasGeneratedBy`, `prov:wasDerivedFrom`,
-  `prov:wasInformedBy`, `prov:wasAssociatedWith`, agent and tool version.
-  `sf_rocrate_checks()` proves every crate `sha256` equals the plain
-  `run.json` record; the plain registry stays the comparison baseline.
-- Evidence: `docs/metrics/i2-full-2026-12-08.md`; `scripts/reproduce.sh`
-  regenerates and verifies all four stages.
+  - **GWAS stage.** Read `GWASILIY/results/tables/gwas-loci.tsv` plus
+    `locus-annotation-v2.tsv` for the selected locus instead of the fine-map
+    table only; write one run-scoped `gwas-locus.tsv` with the shared `run_id`.
+  - **Dossier stage.** Copy the published Merovingen dossier unchanged into
+    `results/runs/<run_id>/dossier/` and add a sidecar with the source path,
+    source `sha256`, upstream dossier `run_id` and the shared `run_id`. No
+    write into Merovingen.
+  - **Marker stage.** Build `marker-bundle.json` from the real T4
+    validation-panel row (assay id, sequences, checks, source path and
+    `sha256`); do not invent a PDF or ST.26 file while T5 code is absent.
+  - **Envelope.** `results/runs/<run_id>/ro-crate-metadata.json`, RO-Crate 1.1
+    with the W3C PROV-O prefix, one typed entity per stage artifact plus
+    `prov:Activity`, `prov:used`, `prov:wasGeneratedBy`, `prov:wasDerivedFrom`,
+    `prov:wasInformedBy`, `prov:wasAssociatedWith`, agent and tool version.
+- **Проверка.** `sf_rocrate_checks()` proves every crate `sha256` equals the
+  plain `run.json` record, and `scripts/reproduce.sh` regenerates and verifies
+  all four stages. Evidence: `docs/metrics/i2-full-2026-12-08.md`.
+- **Блокер.** None.
+- **Следствие.** One `run_id` now reaches the phenotype export, GWAS locus row,
+  dossier sidecar and marker bundle; the plain registry stays the comparison
+  baseline and the three-stage order still works.
 
 Acceptance: one `run_id` in the phenotype export, GWAS locus row, dossier
 sidecar and marker bundle; every crate hash equals the plain manifest hash;
@@ -526,36 +567,39 @@ unbalanced fixture. Add a REML mixed-model ICC that keeps single-scan plants and
 a parametric-bootstrap interval, then compare it with `psych::ICC()` on the same
 trait × date rows.
 
-- Code: `R/sf_repeatability_reml.R`; call
-  `sf_repeatability_reml(project_dir, traits = NULL, out = NULL, scans = NULL,
-  boot = 100L, seed = 1L)`.
-- Estimator: `lme4::lmer(value ~ 1 + (1 | unit) + (1 | scan))` per trait × date;
-  `ICC = var_unit / (var_unit + var_scan + var_resid)`; `scans = NULL` uses every
-  available scan.
-- Interval: percentile parametric bootstrap through `lme4::bootMer()` with a
-  fixed seed. A singular or non-converged fit, or `boot = 0`, yields `NA` bounds,
-  never a fabricated finite interval.
-- Contract: same six columns as `sf_repeatability()`: `trait, date, ICC, lower,
-  upper, n`; `n` counts distinct units with at least one non-missing observation,
-  so single-scan units are not silently dropped.
-- Fixture: `tests/testthat/fixtures/icc-unbalanced/` — 8 units × 2 dates with
-  3-, 2- and 1-scan units, one committed test.
-- Evidence: `docs/metrics/s-icc-unbalanced-2026-12-08.md` — NO3 comparison on
-  keys estimable by both estimators, the 56 not-estimable S2 keys, maximum and
-  median disagreement, a known-ICC simulation for CI coverage, and exact
-  commands.
+- **Правка.**
+  - **Code.** `R/sf_repeatability_reml.R`; call
+    `sf_repeatability_reml(project_dir, traits = NULL, out = NULL,
+    scans = NULL, boot = 100L, seed = 1L)`.
+  - **Estimator.** `lme4::lmer(value ~ 1 + (1 | unit) + (1 | scan))` per
+    trait × date; `ICC = var_unit / (var_unit + var_scan + var_resid)`;
+    `scans = NULL` uses every available scan.
+- **Проверка.**
+  - **Interval.** Percentile parametric bootstrap through `lme4::bootMer()`
+    with a fixed seed. A singular or non-converged fit, or `boot = 0`, yields
+    `NA` bounds, never a fabricated finite interval.
+  - **Contract.** Same six columns as `sf_repeatability()`:
+    `trait, date, ICC, lower, upper, n`; `n` counts distinct units with at
+    least one non-missing observation, so single-scan units are not silently
+    dropped.
+  - **Fixture.** `tests/testthat/fixtures/icc-unbalanced/` — 8 units × 2 dates
+    with 3-, 2- and 1-scan units, one committed test.
+  - **Evidence.** `docs/metrics/s-icc-unbalanced-2026-12-08.md` — NO3
+    comparison on keys estimable by both estimators, the 56 not-estimable S2
+    keys, maximum and median disagreement, a known-ICC simulation for CI
+    coverage, and exact commands.
+- **Блокер.** None.
+- **Следствие.** 560/560 NO3 keys estimable by both estimators;
+  `|REML - psych|` median 0, maximum 0.0541, 21 keys above 0.01 and one above
+  0.05; 308 rows gain incomplete units under REML; fixture date 2 is `NA` for
+  psych (`n = 2`) and finite with `n = 8` under REML. Bootstrap coverage was
+  0.87 on 76 finite intervals in a 100-replicate known-ICC simulation. Full
+  suite 322 pass, 1 skip, 3 warnings.
 
 Acceptance: `sf_repeatability()` output is unchanged; REML counts all units with
 any scan; the fixture proves psych drops incomplete units while REML does not;
 bootstrap bounds are finite only when the fit supports them; CI coverage is
 reported; full `Rscript tests/testthat.R` green.
-
-Result: 560/560 NO3 keys estimable by both estimators; `|REML - psych|` median
-0, maximum 0.0541, 21 keys above 0.01 and one above 0.05; 308 rows gain
-incomplete units under REML; fixture date 2 is `NA` for psych (`n = 2`) and
-finite with `n = 8` under REML. Bootstrap coverage was 0.87 on 76 finite
-intervals in a 100-replicate known-ICC simulation. Full suite 322 pass, 1 skip,
-3 warnings. Evidence: `docs/metrics/s-icc-unbalanced-2026-12-08.md`.
 
 ## S-CHORE — untracked results and clean tree (2026-12-08)
 
@@ -568,12 +612,15 @@ intervals in a 100-replicate known-ICC simulation. Full suite 322 pass, 1 skip,
 `run_id`, and the S1 evidence already called it "gitignored `results/`" while
 `.gitignore` was missing the rule.
 
-- Decision: ignore `results/` as a whole; do not move artifacts to
-  `inst/extdata` or `docs`, because they are outputs, not inputs or evidence.
-- Change: one `.gitignore` block `results/` under a new "Generated analysis
+- **Правка.** One `.gitignore` block `results/` under a new "Generated analysis
   outputs" heading.
-- Evidence: `docs/metrics/s-chore-2026-12-08.md` — `git status` before/after,
-  tracked-file count under `results/` (0), and the gate run.
+  - **Decision.** Ignore `results/` as a whole; do not move artifacts to
+    `inst/extdata` or `docs`, because they are outputs, not inputs or evidence.
+- **Проверка.** `docs/metrics/s-chore-2026-12-08.md` — `git status`
+  before/after, tracked-file count under `results/` (0), and the gate run.
+- **Блокер.** None.
+- **Следствие.** `results/` disappears from `git status --porcelain` and no
+  file under it is tracked; the regenerable outputs stay out of the tree.
 
 Acceptance: `git status --porcelain` empty after the change; full
 `Rscript tests/testthat.R` green; no tracked file under `results/`.
@@ -586,19 +633,21 @@ Propagate one `run_id` and one run manifest through the chain
 StatFaRmer export → GWAS locus → tidymarkers primer, so the plant-to-primer
 report joins its stages on an identifier instead of file names.
 
-- Registry: `R/sf_run.R` — `sf_run_start()`, `sf_run_add_stage()`,
+- **Правка.** `R/sf_run.R` — `sf_run_start()`, `sf_run_add_stage()`,
   `sf_run_verify()`; a run JSON plus one stage JSON per stage.
-- Each stage records `run_id`, tool, tool version, date, input files and output
-  files with `sha256`, so a changed or missing link fails verification.
-- Chain: `scripts/reproduce.sh` runs export (`sf_export_gwas()`), the S4
-  project manifest (`sf_project_manifest()`), the GWAS locus stage and the
-  tidymarkers KASP stage; no manual assembly.
-- Stage artifacts: export `manifest.json`, `results/runs/<run_id>/gwas-locus.tsv`,
-  `results/runs/<run_id>/marker-bundle.json`; all carry the same `run_id`.
-- Evidence: `docs/metrics/i2-run-id-2026-12-08.md` — the plant-to-primer
+  - Each stage records `run_id`, tool, tool version, date, input files and
+    output files with `sha256`, so a changed or missing link fails verification.
+  - **Chain.** `scripts/reproduce.sh` runs export (`sf_export_gwas()`), the S4
+    project manifest (`sf_project_manifest()`), the GWAS locus stage and the
+    tidymarkers KASP stage; no manual assembly.
+  - **Stage artifacts.** Export `manifest.json`,
+    `results/runs/<run_id>/gwas-locus.tsv`,
+    `results/runs/<run_id>/marker-bundle.json`; all carry the same `run_id`.
+- **Проверка.** `docs/metrics/i2-run-id-2026-12-08.md` — the plant-to-primer
   report, the three artifacts, hashes and a deliberately broken link.
-- Scope: StatFaRmer owns the contract and the run registry. GWASILIY and
-  tidymarkers are read at their published artifacts; no pipeline change is
+- **Блокер.** None.
+- **Следствие.** StatFaRmer owns the contract and the run registry. GWASILIY
+  and tidymarkers are read at their published artifacts; no pipeline change is
   required in either repo for this lane.
 
 Acceptance: one `run_id` in the three artifacts; `scripts/reproduce.sh`
@@ -614,23 +663,25 @@ into StatFaRmer as a reproducible, non-Shiny layer: ingest → QC → aggregatio
 cultivar and date → reaction norms (BLUP/lm) → growth ILR. StatFaRmer owns the
 source of truth and publishes the S1 export consumed by GWASILIY.
 
-- Data: `data/digital-gwas-2025-07-14/` (copied from GWASILIY
-  `data/interim/digital/project_2025-07-14_b51-91_soy`, gitignored).
-- Code: `R/digital_phenotype.R`; CLI `scripts/sf_export_digital.R`.
-- Contract: `sf_export_digital()` writes tidy `unit × trait × time × value`, the
-  cultivar curves, trait units and a checksummed manifest with `run_id` and
-  schema version.
-- Consumer: GWASILIY reads the export through `R/sf_digital_export.R`; the moved
-  ingest, value-rule and curve functions were deleted from GWASILIY. Its
-  `extract_digital_phenotype()` and `read_digital_cultivar_map()` stay because
-  the flowering and stack branches read the same register workbook; that
-  boundary is documented in the GWASILIY ROADMAP.
-- Deleted from GWASILIY: `read_digital_phenotype()`, `digital_trait_table()`,
-  `digital_value_rules()`, `digital_curves_lmer()`, `digital_curves_lm()`,
-  `digital_growth_ilr()`, `bind_digital_curves()`, `read_digital_config()` and
-  their private curve helpers.
-- Evidence: `docs/metrics/sf-digital-move-2026-12-08.md` (row counts, parity
-  against the cached GWASILIY targets, 153-locus statement).
+- **Правка.**
+  - **Data.** `data/digital-gwas-2025-07-14/` (copied from GWASILIY
+    `data/interim/digital/project_2025-07-14_b51-91_soy`, gitignored).
+  - **Code.** `R/digital_phenotype.R`; CLI `scripts/sf_export_digital.R`.
+  - **Contract.** `sf_export_digital()` writes tidy
+    `unit × trait × time × value`, the cultivar curves, trait units and a
+    checksummed manifest with `run_id` and schema version.
+  - **Deleted from GWASILIY.** `read_digital_phenotype()`,
+    `digital_trait_table()`, `digital_value_rules()`, `digital_curves_lmer()`,
+    `digital_curves_lm()`, `digital_growth_ilr()`, `bind_digital_curves()`,
+    `read_digital_config()` and their private curve helpers.
+- **Проверка.** `docs/metrics/sf-digital-move-2026-12-08.md` — row counts,
+  parity against the cached GWASILIY targets, 153-locus statement.
+- **Блокер.** None.
+- **Следствие.** GWASILIY reads the export through `R/sf_digital_export.R`;
+  the moved ingest, value-rule and curve functions were deleted from GWASILIY.
+  Its `extract_digital_phenotype()` and `read_digital_cultivar_map()` stay
+  because the flowering and stack branches read the same register workbook;
+  that boundary is documented in the GWASILIY ROADMAP.
 
 Acceptance: export reads in GWASILIY; counts match the current digital targets;
 old branch deleted; CI/check green.
@@ -644,24 +695,30 @@ one call turns a processed StatFaRmer project into a tidy CSV plus a
 checksummed manifest, with no Shiny and no manual reassembly on the consumer
 side.
 
-- Code: `R/sf_export_gwas.R`; contract documented in
-  `docs/phenotype-export.md`.
-- Call: `sf_export_gwas(project_dir, out_dir, run_id = NULL,
-  version = "1.0.0", traits = NULL)`.
-- Output: `<out_dir>/phenotypes.csv` with exactly
-  `run_id, schema_version, unit, trait, time, value`, one row per plant unit ×
-  trait × measurement time, sorted by `unit`, `trait`, `time`; `time` is
-  ISO-8601 UTC from `timestamp_group` (fallback `timestamp`, then
-  `dbscan_cluster`).
-- Manifest: `<out_dir>/manifest.json` with `run_id`, `version`, contract and
-  producer labels, `filters` (trait source, trait count, time column, config
-  processing/outlier settings), `units` (trait → measurement unit), `counts`
-  and `files` (`path`, `rows`, `bytes`, `sha256` of `phenotypes.csv`).
-- Determinism: no timestamp field; the same inputs and `run_id` produce the
-  same CSV bytes, the same manifest bytes and the same hash.
-- Consumer: GWASILIY `R/sf_phenotype_export.R`
-  (`sf_read_phenotype_export()`) reads the CSV as written and only validates the
-  six contract columns.
+- **Правка.**
+  - **Code.** `R/sf_export_gwas.R`; contract documented in
+    `docs/phenotype-export.md`.
+  - **Call.** `sf_export_gwas(project_dir, out_dir, run_id = NULL,
+    version = "1.0.0", traits = NULL)`.
+  - **Output.** `<out_dir>/phenotypes.csv` with exactly
+    `run_id, schema_version, unit, trait, time, value`, one row per plant
+    unit × trait × measurement time, sorted by `unit`, `trait`, `time`; `time`
+    is ISO-8601 UTC from `timestamp_group` (fallback `timestamp`, then
+    `dbscan_cluster`).
+  - **Manifest.** `<out_dir>/manifest.json` with `run_id`, `version`, contract
+    and producer labels, `filters` (trait source, trait count, time column,
+    config processing/outlier settings), `units` (trait → measurement unit),
+    `counts` and `files` (`path`, `rows`, `bytes`, `sha256` of
+    `phenotypes.csv`).
+  - **Determinism.** No timestamp field; the same inputs and `run_id` produce
+    the same CSV bytes, the same manifest bytes and the same hash.
+- **Проверка.** Round-trip and byte-stability tests pass; the manifest
+  `sha256` matches the CSV; a real `data/project_NO3` export reads through the
+  GWASILIY reader. Evidence: `docs/metrics/s1-export-2026-12-08.md`.
+- **Блокер.** None.
+- **Следствие.** GWASILIY `R/sf_phenotype_export.R`
+  (`sf_read_phenotype_export()`) reads the CSV as written and only validates
+  the six contract columns.
 
 Acceptance: exact six-column contract; row count equals the unit × trait × time
 keys present (a full grid on the mini fixture); manifest `sha256` matches the
@@ -677,26 +734,31 @@ a real `data/project_NO3` export reads through the GWASILIY reader; full
 Repeatability of every trait on every measurement date: ICC(2,1) over repeated
 technical scans with a 95% confidence interval.
 
-- Code: `R/sf_repeatability.R`; call
-  `sf_repeatability(project_dir, traits = NULL, out = NULL, scans = 2L)`.
-- Estimator: ICC(2,1) — two-way random effects, absolute agreement, single
-  rater — via `psych::ICC()`; the interval is psych's F-based ICC2 bound.
-  Raters are the first `scans` technical scans of each plant on that date.
-- Scope and filters: trait list from `config.json`
-  (`outlier_detection$outlier_detection_variables`); raw scans restricted to the
-  unit × date keys retained in `<project>_merged_table.rds`; units missing a
-  scan are dropped; an estimable trait × date needs at least three complete
-  units and positive variance. Every other configured trait × date stays in the
-  table with `NA` ICC/bounds and its complete-unit count.
-- Output: exactly `trait, date, ICC, lower, upper, n`; one row per trait × date,
-  `n` = complete units; optional TSV through `out`.
-- Tests: `tests/testthat/test-sf-repeatability.R` (balanced synthetic fixture,
-  exact columns, finite CI, real `data/project_NO3`). The unbalanced path
-  (incomplete units dropped, dates with fewer than three complete units omitted)
-  is checked by the ad-hoc command recorded in the evidence file.
-- Evidence: `docs/metrics/s2-repeatability-2026-12-08.md` — 616 rows on
-  `data/project_NO3` (44 traits × 14 dates: 560 estimable, 56 not estimable),
-  all ICC and bounds finite on estimable rows, no CI violations.
+- **Правка.**
+  - **Code.** `R/sf_repeatability.R`; call
+    `sf_repeatability(project_dir, traits = NULL, out = NULL, scans = 2L)`.
+  - **Estimator.** ICC(2,1) — two-way random effects, absolute agreement,
+    single rater — via `psych::ICC()`; the interval is psych's F-based ICC2
+    bound. Raters are the first `scans` technical scans of each plant on that
+    date.
+  - **Scope and filters.** Trait list from `config.json`
+    (`outlier_detection$outlier_detection_variables`); raw scans restricted to
+    the unit × date keys retained in `<project>_merged_table.rds`; units
+    missing a scan are dropped; an estimable trait × date needs at least three
+    complete units and positive variance. Every other configured trait × date
+    stays in the table with `NA` ICC/bounds and its complete-unit count.
+  - **Output.** Exactly `trait, date, ICC, lower, upper, n`; one row per trait
+    × date, `n` = complete units; optional TSV through `out`.
+- **Проверка.**
+  - **Tests.** `tests/testthat/test-sf-repeatability.R` (balanced synthetic
+    fixture, exact columns, finite CI, real `data/project_NO3`). The unbalanced
+    path (incomplete units dropped, dates with fewer than three complete units
+    omitted) is checked by the ad-hoc command recorded in the evidence file.
+  - **Evidence.** `docs/metrics/s2-repeatability-2026-12-08.md`.
+- **Блокер.** None.
+- **Следствие.** NO3 produces 616 rows (44 traits × 14 dates: 560 estimable,
+  56 not estimable); all ICC and bounds are finite on estimable rows, with no
+  CI violations.
 
 Acceptance: exact six-column contract; unique trait × date keys; every
 estimable ICC and both bounds finite with `lower <= ICC <= upper`; not
@@ -711,14 +773,15 @@ S2 omitted every trait × date it could not estimate, so a downstream join could
 not tell "not measured" from "zero variance". The queue acceptance asks for
 zero-variance traits to be listed as not estimable.
 
-- Change: `R/sf_repeatability.R` keeps one row per configured trait × date in
+- **Правка.** `R/sf_repeatability.R` keeps one row per configured trait × date in
   the filtered data. An unestimable key has `NA` ICC/lower/upper and `n` =
   complete units; the six-column contract is unchanged.
-- Test: `tests/testthat/test-sf-repeatability.R` pins the NO3 grid (616 keys,
+- **Проверка.** `tests/testthat/test-sf-repeatability.R` pins the NO3 grid (616 keys,
   560 estimable, 56 NA) and a synthetic constant trait (2 dates, `n = 6`, `NA`
   bounds).
-- Evidence: `docs/metrics/roadmap-2026-12-08.md`; `signal.json`.
-- Result: NO3 verdict coverage 560/616 keys (90.9%) → 616/616 (100%); the 560
+  Evidence: `docs/metrics/roadmap-2026-12-08.md`; `signal.json`.
+- **Блокер.** None.
+- **Следствие.** NO3 verdict coverage 560/616 keys (90.9%) → 616/616 (100%); the 560
   estimable ICC values are unchanged.
 
 Acceptance: 616 unique trait × date rows on NO3; 56 not-estimable rows with
@@ -731,26 +794,31 @@ Acceptance: 616 unique trait × date rows on NO3; 56 not-estimable rows with
 Render one HTML quality-control report per project from the processed merged
 table: missingness, outliers, method drift and the filters used.
 
-- Code: `R/sf_qc_report.R`; call
-  `sf_qc_report(project_dir, out_file = NULL, title = NULL)`.
-- Default output: `results/reports/qc-<project>.html`; generated Rmd rendered
-  with `rmarkdown::render()`.
-- Missingness: per trait — rows, missing values, percent; per date — rows,
-  missing trait cells, percent.
-- Outliers: robust z score `|z| > 3` from the trait median and MAD, with counts
-  and percent per trait.
-- Method drift: per trait × date missing-value share and outlier share; a date is
-  flagged when either share moves more than 25 percentage points from that
-  trait's median share across dates. The config's declared method switches are
-  listed as filters.
-- Filters: project, trait source, `outlier_method`, `use_iqr`, `use_logit`,
-  `tech_agg`, `iqr_factors`, outlier threshold, drift threshold.
-- Reuse: reads the wizard-produced `<project>_merged_table.rds` and
-  `config.json`; no new UI, parser, Shiny module or package conversion.
-- Evidence: `docs/metrics/s3-qc-2026-12-08.md` — rendered reports on
+- **Правка.**
+  - **Code.** `R/sf_qc_report.R`; call
+    `sf_qc_report(project_dir, out_file = NULL, title = NULL)`.
+  - **Default output.** `results/reports/qc-<project>.html`; generated Rmd
+    rendered with `rmarkdown::render()`.
+  - **Missingness.** Per trait — rows, missing values, percent; per date —
+    rows, missing trait cells, percent.
+  - **Outliers.** Robust z score `|z| > 3` from the trait median and MAD, with
+    counts and percent per trait.
+  - **Method drift.** Per trait × date missing-value share and outlier share; a
+    date is flagged when either share moves more than 25 percentage points
+    from that trait's median share across dates. The config's declared method
+    switches are listed as filters.
+  - **Filters.** Project, trait source, `outlier_method`, `use_iqr`,
+    `use_logit`, `tech_agg`, `iqr_factors`, outlier threshold, drift threshold.
+  - **Reuse.** Reads the wizard-produced `<project>_merged_table.rds` and
+    `config.json`; no new UI, parser, Shiny module or package conversion.
+- **Проверка.** `docs/metrics/s3-qc-2026-12-08.md` — rendered reports on
   `data/project_NO3` (3,915 rows, 234 units, 14 dates, 44 traits) and
   `data/project_soy_2024-05` (1,020 rows, 204 units, 5 dates, 62 traits),
   table counts recomputed from the merged tables, and the full test suite.
+- **Блокер.** None.
+- **Следствие.** Both project reports render; each names missingness,
+  outliers, method drift and the filters, and table numbers match the
+  merged-table diagnostics.
 
 Acceptance: both project reports render; each names missingness, outliers, method
 drift and the filters; table numbers match the merged-table diagnostics; full
@@ -764,22 +832,27 @@ One JSON per processed project that pins the filtering settings, the package
 versions and the sha256 of every input file, so a rerun can prove it consumed
 the same inputs.
 
-- Code: `R/sf_project_manifest.R`; call
-  `sf_project_manifest(project_dir, out = NULL, run_id = NULL)`.
-- Default output: `results/manifests/<project>-phenotype-manifest.json`.
-- Fields: `run_id`, `schema_version`, `project`, `generated_by`; `filters`
-  (config processing parameters and outlier settings, trait source, trait
-  count, unit/date keys); `packages` (versions of `digest`, `jsonlite`, `psych`,
-  `lme4`, `emmeans`, `ggplot2`, `rmarkdown`, `knitr`, `openxlsx`, `readxl`,
-  plus R); `files` (`path`, `bytes`, `sha256`) for every file directly inside
-  the project directory, sorted by path.
-- Determinism: no timestamp field. With the same inputs and the same `run_id`
-  the JSON bytes and the file hashes are identical; without `run_id` the
-  default `sf-<project>-<UTC timestamp>` makes the bytes differ by design.
-- Evidence: `docs/metrics/s4-manifest-2026-12-08.md` — two manifests per
+- **Правка.**
+  - **Code.** `R/sf_project_manifest.R`; call
+    `sf_project_manifest(project_dir, out = NULL, run_id = NULL)`.
+  - **Default output.** `results/manifests/<project>-phenotype-manifest.json`.
+  - **Fields.** `run_id`, `schema_version`, `project`, `generated_by`;
+    `filters` (config processing parameters and outlier settings, trait
+    source, trait count, unit/date keys); `packages` (versions of `digest`,
+    `jsonlite`, `psych`, `lme4`, `emmeans`, `ggplot2`, `rmarkdown`, `knitr`,
+    `openxlsx`, `readxl`, plus R); `files` (`path`, `bytes`, `sha256`) for
+    every file directly inside the project directory, sorted by path.
+  - **Determinism.** No timestamp field. With the same inputs and the same
+    `run_id` the JSON bytes and the file hashes are identical; without
+    `run_id` the default `sf-<project>-<UTC timestamp>` makes the bytes differ
+    by design.
+- **Проверка.** `docs/metrics/s4-manifest-2026-12-08.md` — two manifests per
   project on `data/project_NO3` and `data/project_soy_2024-05`, byte-identical
   reruns (sha256 `53a5528…` and `e521e73…`), 9 hashed files each, and the full
   test suite.
+- **Блокер.** None.
+- **Следствие.** Two runs on unchanged inputs produce the same manifest bytes
+  and hashes; `filters`, `packages` and the file hashes are present.
 
 Acceptance: two runs on unchanged inputs produce the same manifest bytes and
 hashes; `filters`, `packages` and the file hashes are present; full
@@ -796,14 +869,14 @@ Two exports of `data/project_NO3` with the same `run_id` under `C` and
 multiset, so the manifest `sha256` and the I2 registry hashes did not travel
 across machines.
 
-- Change: `R/sf_export_gwas.R` sorts rows with `order(..., method = "radix")`,
+- **Правка.** `R/sf_export_gwas.R` sorts rows with `order(..., method = "radix")`,
   which sorts in the C locale. One ordering rule, no new field.
-- Test: `tests/testthat/test-sf-export-gwas.R` pins the C-locale row order and
+- **Проверка.** `tests/testthat/test-sf-export-gwas.R` pins the C-locale row order and
   exports under `C` and `en_US.UTF-8` with the same `run_id`, asserting equal
   `sha256` for `phenotypes.csv` and `manifest.json`.
-- Evidence: `docs/metrics/roadmap-2026-12-08.md`; `signal.json`.
-- Result: locale-invariant exports 0/2 → 2/2; 122,232 lines reordered, none
+  Evidence: `docs/metrics/roadmap-2026-12-08.md`; `signal.json`.
+- **Блокер.** None.
+- **Следствие.** locale-invariant exports 0/2 → 2/2; 122,232 lines reordered, none
   changed; `scripts/reproduce.sh` re-verifies export → gwas → marker.
 
 Acceptance: both locales produce byte-identical CSV and manifest; row order
-equals `order(..., method = "radix")`; full suite green.
