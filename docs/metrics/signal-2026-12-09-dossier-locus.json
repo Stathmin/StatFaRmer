@@ -1,0 +1,8 @@
+{
+  "task": "I2 assert dossier <-> GWAS locus identity in the run verifier",
+  "metric": "mismatched dossier<->GWAS identity cases detected (of 2: locus_id, index_snp)",
+  "baseline": 0,
+  "after": 2,
+  "delta": 2,
+  "verdict": "gain"
+}

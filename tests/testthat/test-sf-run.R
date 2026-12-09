@@ -17,12 +17,20 @@ sf_source_r("sf_rocrate.R")
              file.path(export, "phenotypes.csv"))
   writeLines("index_snp,locus\nNC_038242.2_5250286_G_T,all:PC5@ilr2:L02",
              file.path(dir, "panel.csv"))
-  writeLines('{"run_id":"soya-field-2026-12-01","locus":{"locus_id":"x"}}',
-             file.path(dir, "dossier-source.json"))
+  jsonlite::write_json(
+    list(run_id = "soya-field-2026-12-01",
+         locus = list(locus_id = "all:oil_pct:L01",
+                      index_snp = "NC_1_1_A_T")),
+    file.path(dir, "dossier-source.json"), auto_unbox = TRUE
+  )
   list(project = proj, export = export, root = dir)
 }
 
-.sf_run_chain <- function(fixture, stages = sf_run_stage_order) {
+.sf_run_chain <- function(fixture, stages = sf_run_stage_order,
+                          gwas_locus = "all:oil_pct:L01",
+                          dossier_locus = gwas_locus,
+                          gwas_snp = "NC_1_1_A_T",
+                          dossier_snp = gwas_snp) {
   run_file <- file.path(fixture$root, "run.json")
   sf_run_start(
     fixture$project, "sf-test-run", date = "2026-12-08", out = run_file,
@@ -34,11 +42,17 @@ sf_source_r("sf_rocrate.R")
   sidecar <- file.path(fixture$root, "dossier-provenance.json")
   marker <- file.path(fixture$root, "marker-bundle.json")
   panel <- file.path(fixture$root, "panel.csv")
-  writeLines("run_id\tlocus_id\nsf-test-run\tall:oil_pct:L01", gwas)
+  writeLines(
+    c("run_id\tlocus_id\tindex_snp",
+      paste("sf-test-run", gwas_locus, gwas_snp, sep = "\t")),
+    gwas
+  )
   file.copy(dossier_src, dossier, overwrite = TRUE)
   jsonlite::write_json(
     list(
       run_id = "sf-test-run",
+      locus_id = dossier_locus,
+      index_snp = dossier_snp,
       source_sha256 = digest::digest(file = dossier_src, algo = "sha256"),
       dossier_sha256 = digest::digest(file = dossier, algo = "sha256")
     ),
@@ -224,6 +238,41 @@ test_that("locus evidence is joined by locus id and pinned by hash", {
                "no row for locus")
   expect_error(sf_run_locus_evidence(file.path(root, "missing.tsv"), "x"),
                "locus-evidence table is missing")
+})
+
+test_that("a dossier for another locus fails the cross-stage identity check", {
+  for (mismatch in list(
+    list(dossier_locus = "all:oil_pct:L02"),
+    list(dossier_snp = "NC_1_2_A_T")
+  )) {
+    root <- tempfile("sf-run-")
+    on.exit(unlink(root, recursive = TRUE), add = TRUE)
+    fixture <- .sf_run_fixture(root)
+    run_file <- do.call(.sf_run_chain, c(list(fixture), mismatch))
+
+    checks <- sf_run_verify(run_file, stop_on_error = FALSE)
+    identity <- checks[checks$stage == "dossier" &
+                         checks$check == "dossier_locus_identity", , drop = FALSE]
+    expect_true(nrow(identity) >= 1L)
+    expect_true(any(!identity$ok))
+    expect_false(all(checks$ok))
+    # Every other link in the chain still verifies: only identity differs.
+    expect_true(all(checks$ok[checks$check != "dossier_locus_identity"]))
+    expect_error(sf_run_verify(run_file), "run chain is broken")
+  }
+})
+
+test_that("a dossier and GWAS row for the same locus pass the identity check", {
+  root <- tempfile("sf-run-")
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+  fixture <- .sf_run_fixture(root)
+  run_file <- .sf_run_chain(fixture)
+
+  checks <- sf_run_verify(run_file, stop_on_error = FALSE)
+  identity <- checks[checks$stage == "dossier" &
+                       checks$check == "dossier_locus_identity", , drop = FALSE]
+  expect_equal(nrow(identity), 2L)
+  expect_true(all(identity$ok))
 })
 
 test_that("run ids are single tokens", {

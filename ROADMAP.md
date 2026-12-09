@@ -3,6 +3,32 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## SF-I2-LOCUS-IDENTITY — dossier↔GWAS locus equality in the run verifier (2026-12-09)
+
+**Status: done (2026-12-09).** Owner: roadmap worker.
+
+The I2 chain hash-pins the dossier copy and proves the dossier stage consumed
+the GWAS output, but the sidecar's `locus_id`/`index_snp` were never compared
+with the GWAS row. A dossier for another locus verified cleanly: every hash
+matched, only the subject differed.
+
+- Change: `R/sf_run.R` reads the first run-scoped GWAS `.tsv` in
+  `sf_run_verify()` and adds one `dossier_locus_identity` row per sidecar field
+  (`locus_id`, `index_snp`). A missing field or a GWAS row without the columns
+  fails; there is no fallback.
+- Test: `tests/testthat/test-sf-run.R` fixture carries both fields; chain
+  builder accepts `gwas_locus`, `dossier_locus`, `gwas_snp`, `dossier_snp`; two
+  new tests pin the two mismatch cases and the matched case.
+- Evidence: `docs/metrics/roadmap-2026-12-09-dossier-locus.md`; `signal.json`.
+- Result: mismatched identity cases detected 0/2 → 2/2; on the real chain,
+  `--locus L03` with the L01 dossier now stops with two failed
+  `dossier_locus_identity` checks, while the matched run verifies in 44 checks;
+  full suite 352 pass.
+
+Acceptance: a dossier for another locus fails with the stage, sidecar and both
+values named; the matched real chain still verifies; full
+`Rscript tests/testthat.R` green.
+
 ## SF-I2-EVIDENCE — run carries the published locus evidence (2026-12-09)
 
 **Status: done (2026-12-09).** Owner: roadmap worker.

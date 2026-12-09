@@ -362,6 +362,30 @@ sf_run_verify <- function(run_file,
     }
   }
 
+  # The GWAS stage row the dossier must agree with. The run is scoped to one
+  # locus, so the first run-scoped locus table is that row.
+  gwas_locus <- NULL
+  gwas_stage <- records[["gwas"]]
+  if (!is.null(gwas_stage)) {
+    gwas_tables <- Filter(function(x) grepl("\\.tsv$", as.character(x$path)),
+                          gwas_stage$outputs)
+    if (length(gwas_tables)) {
+      path <- as.character(gwas_tables[[1L]]$path)
+      resolved <- if (grepl("^(/|[A-Za-z]:)", path)) path else file.path(root, path)
+      if (file.exists(resolved)) {
+        row <- utils::read.delim(resolved, check.names = FALSE,
+                                 stringsAsFactors = FALSE, nrows = 1L)
+        if (nrow(row)) {
+          field <- function(name) {
+            if (is.null(row[[name]])) NA_character_ else as.character(row[[name]])
+          }
+          gwas_locus <- list(locus_id = field("locus_id"),
+                             index_snp = field("index_snp"))
+        }
+      }
+    }
+  }
+
   # The dossier sidecar must carry our run_id and hashes that match the copy.
   dossier_stage <- records[["dossier"]]
   if (!is.null(dossier_stage)) {
@@ -383,6 +407,21 @@ sf_run_verify <- function(run_file,
         "dossier", "dossier_run_id", identical(side$run_id, run$run_id),
         paste(path, "run_id", side$run_id)
       )
+      # Hash parity proves the dossier bytes did not change; it cannot prove the
+      # dossier describes the same locus as the GWAS row the run carries. Assert
+      # that identity field by field, so a dossier for another locus is visible.
+      for (field in c("locus_id", "index_snp")) {
+        want <- if (is.null(gwas_locus)) NULL else gwas_locus[[field]]
+        got <- if (is.null(side[[field]])) NULL else as.character(side[[field]])
+        same <- !is.null(want) && !is.null(got) && identical(got, want)
+        rows[[length(rows) + 1L]] <- sf_run_check_row(
+          "dossier", "dossier_locus_identity", same,
+          paste0(path, " ", field, " ",
+                 if (is.null(got)) "NA" else got,
+                 if (is.null(want)) " (no GWAS locus row)" else
+                   paste0(" vs gwas ", want))
+        )
+      }
       for (copy in copies) {
         copy_path <- as.character(copy$path)
         copy_resolved <- if (grepl("^(/|[A-Za-z]:)", copy_path)) copy_path else
