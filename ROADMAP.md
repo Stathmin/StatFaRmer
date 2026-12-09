@@ -3,6 +3,51 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-SF-BLUP-SOY325-02 — the 6/20 top-cultivar change is the confounded table term, not BLUP shrinkage (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: stats worker.
+
+Orchestrator finding from `SF-BLUP-SOY325`: overall rho 0.888 hides a 14/20
+top-20 overlap, rho 0.716 on the BLUP top-20 and 0.439 on the 26-cultivar union,
+attributed to BLUP shrinking extreme BLUEs toward the mean at the selection
+edge. This row reproduces every number and measures where the change comes
+from.
+
+- **Правка.** Added `scripts/verify_blup_edge_shrinkage_soy325.R` (one command:
+  `/opt/R-4.6.1/bin/Rscript scripts/verify_blup_edge_shrinkage_soy325.R`). It
+  reproduces the `SF-BLUP-SOY325` rank numbers through `fitBlupModels()` and a
+  genotype-fixed BLUE, then compares the shipped
+  `mean ~ (1|cultivar) + (1|repeat) + (1|table_no)` model with the same model
+  without `(1|table_no)` and with the nested
+  `(1|table_no) + (1|table_no:cultivar)` parameterisation. No R source and no
+  test changed.
+- **Проверка.** All source numbers reproduce: rho 0.888 (325), 0.716 (BLUP
+  top-20), 0.439 (26-cultivar union), overlap 14/20, `var(BLUP)/var(BLUE)` =
+  0.560. The design is 325 cultivars × 3 plants × 1 table each on 41 tables
+  (15–24 cultivars per table): genotype is nested in table, and the fixed
+  design `~ cultivar + table` is rank deficient by 40 = tables − 1. The two
+  variance components are not separable: shipped vg 618.781 + vt 240.454 =
+  859.236 versus vg 851.013 when the table term is dropped (0.97% apart); the
+  nested parameterisation returns the identical split (618.782 / 240.454), and
+  the table ranef is the table mean deviation (r = 0.9993). Without the table
+  term BLUP and BLUE ranks are identical (rho 1.0000, 20/20, var ratio 0.869).
+  Within all 41 tables the BLUP/BLUE rho is exactly 1.0000;
+  `cor(BLUP − BLUE, table ranef)` = −0.9866. The six cultivars that leave the
+  top-20 sit on tables with ranef +15.5 … +40.2; the six entrants sit on tables
+  with ranef +0.5 … +2.4. Evidence:
+  `docs/metrics/f-sf-blup-soy325-02-2026-12-10.md`.
+- **Блокер.** None.
+- **Следствие.** The 14/20 overlap and the 0.716/0.439 rho are real as numbers
+  but are not edge shrinkage: with 3 plants per cultivar the reliability is
+  nearly constant (0.793–0.825), so shrinkage is uniform and would preserve
+  ranks (measured: rho 1.0000 without the table term). The change is the
+  non-identifiable `(1|table_no)` term: it removes each table's mean from its
+  cultivars, and because no cultivar appears on two tables that "batch effect"
+  is the mean of the cultivars themselves. A model decision is needed for
+  nested designs (omit the table term, or treat the table level as fixed and
+  accept that genotype/table effects are one quantity); the current ranking
+  table penalises cultivars by table.
+
 ## F-SF-BLUP-SOY325-01 — the soy-325 table has 325 named cultivars; the 326th value is `NA` (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: stats worker.
