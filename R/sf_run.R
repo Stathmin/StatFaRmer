@@ -19,6 +19,18 @@ sf_run_evidence_fields <- c(
   "validate_scan", "validate_n_years", "loo_status"
 )
 
+# Locus columns the GWAS stage copies from GWASILIY `gwas-loci.tsv` and
+# annotation facts it copies from `locus-annotation-v2.tsv`. The verifier
+# re-reads both rows, so a copied value cannot drift from its source.
+sf_run_locus_fields <- c(
+  "set", "trait", "index_snp", "chr", "bp", "p", "q", "effect", "se", "maf",
+  "tier", "credible_set", "genes", "nearest_gene", "gene_assembly"
+)
+sf_run_annotation_fields <- c(
+  "annotation_status", "gene_test_top_gene", "gene_test_top_p",
+  "pathway_status"
+)
+
 #' A path relative to the run root when it is inside it
 #' @param path File path.
 #' @param root Run root.
@@ -412,6 +424,17 @@ sf_run_verify <- function(run_file,
           }
           gwas_locus <- list(locus_id = field("locus_id"),
                              index_snp = field("index_snp"))
+          norm <- function(x) if (length(x) != 1L || is.na(x)) "NA" else
+            as.character(x)
+          # Numeric fields lose trailing digits when the row is written, so
+          # compare parsed numbers with a small relative tolerance.
+          same_value <- function(got, want) {
+            if (identical(norm(got), norm(want))) return(TRUE)
+            if (norm(got) == "NA" || norm(want) == "NA") return(FALSE)
+            nums <- suppressWarnings(as.numeric(c(got, want)))
+            if (anyNA(nums)) return(FALSE)
+            isTRUE(abs(nums[[1L]] - nums[[2L]]) <= 1e-9 * max(1, abs(nums)))
+          }
         }
       }
     }
@@ -425,16 +448,6 @@ sf_run_verify <- function(run_file,
   if (!is.null(gwas_row) && any(sf_run_evidence_fields %in% names(gwas_row))) {
     first <- function(name) {
       if (is.null(gwas_row[[name]])) NA_character_ else as.character(gwas_row[[name]])
-    }
-    norm <- function(x) if (length(x) != 1L || is.na(x)) "NA" else as.character(x)
-    # Numeric fields lose trailing digits when the row is written, so compare
-    # parsed numbers with a small relative tolerance; other fields stay exact.
-    same_value <- function(got, want) {
-      if (identical(norm(got), norm(want))) return(TRUE)
-      if (norm(got) == "NA" || norm(want) == "NA") return(FALSE)
-      nums <- suppressWarnings(as.numeric(c(got, want)))
-      if (anyNA(nums)) return(FALSE)
-      isTRUE(abs(nums[[1L]] - nums[[2L]]) <= 1e-9 * max(1, abs(nums)))
     }
     source_path <- first("evidence_source")
     resolved <- if (is.na(source_path)) NULL else
@@ -479,6 +492,69 @@ sf_run_verify <- function(run_file,
         paste0("evidence row ", norm(first("locus_id")), " not found in ",
                norm(source_path))
       )
+    }
+  }
+
+  # The GWAS row copies locus columns and annotation facts from the published
+  # tables and records both hashes. Hashing the sources proves which bytes were
+  # read, not that the row still carries them; re-read both cited tables, select
+  # the row by locus_id, and compare every copied field and recorded hash. A
+  # value edited with every stage hash re-recorded fails here.
+  if (!is.null(gwas_row) && "source_table" %in% names(gwas_row)) {
+    first <- function(name) {
+      if (is.null(gwas_row[[name]])) NA_character_ else as.character(gwas_row[[name]])
+    }
+    table_checks <- function(label, path, fields, prefix) {
+      resolved <- if (is.na(path)) NULL else
+        if (grepl("^(/|[A-Za-z]:)", path)) path else file.path(root, path)
+      tab <- if (!is.null(resolved) && file.exists(resolved)) {
+        tryCatch(
+          utils::read.delim(resolved, check.names = FALSE,
+                            stringsAsFactors = FALSE),
+          error = function(e) NULL
+        )
+      } else NULL
+      cite <- if (is.null(tab) || !"locus_id" %in% names(tab)) NULL else
+        tab[as.character(tab$locus_id) == first("locus_id"), , drop = FALSE]
+      out <- list()
+      if (is.null(cite) || !nrow(cite)) {
+        return(list(sf_run_check_row(
+          "gwas", paste0("gwas_", prefix, "_identity"), FALSE,
+          paste0(label, " row ", norm(first("locus_id")), " not found in ",
+                 norm(path))
+        )))
+      }
+      cite <- cite[1L, , drop = FALSE]
+      for (field in fields) {
+        got <- first(field)
+        if (is.null(cite[[field]])) {
+          same <- FALSE
+          want <- "(missing column)"
+        } else {
+          want <- as.character(cite[[field]][1L])
+          same <- same_value(got, want)
+        }
+        out[[length(out) + 1L]] <- sf_run_check_row(
+          "gwas", paste0("gwas_", prefix, "_identity"), same,
+          paste0(label, " ", field, " ", norm(got), " vs ", norm(want))
+        )
+      }
+      actual <- digest::digest(file = resolved, algo = "sha256")
+      recorded <- first(paste0(prefix, "_sha256"))
+      same <- identical(recorded, actual)
+      out[[length(out) + 1L]] <- sf_run_check_row(
+        "gwas", paste0("gwas_", prefix, "_hash"), same,
+        paste0(prefix, "_sha256 ", norm(recorded),
+               if (same) " ok" else paste0(" vs actual ", actual))
+      )
+      out
+    }
+    rows <- c(rows, table_checks("gwas-loci.tsv", first("source_table"),
+                                sf_run_locus_fields, "source"))
+    if ("annotation_source" %in% names(gwas_row)) {
+      rows <- c(rows, table_checks("locus-annotation-v2.tsv",
+                                   first("annotation_source"),
+                                   sf_run_annotation_fields, "annotation"))
     }
   }
 

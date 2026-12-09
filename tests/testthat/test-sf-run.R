@@ -39,6 +39,31 @@ sf_source_r("sf_rocrate.R")
   }
   utils::write.table(evidence, file.path(dir, "locus-evidence.tsv"),
                      sep = "\t", quote = FALSE, row.names = FALSE)
+  loci <- data.frame(
+    locus_id = paste0("all:oil_pct:L0", 1:2),
+    set = "all", trait = "oil_pct",
+    index_snp = c("NC_1_1_A_T", "NC_1_2_A_T"),
+    chr = "1", bp = c(1L, 2L),
+    p = c(0.01, 0.02), q = c(0.02, 0.04),
+    effect = c(0.5, 0.6), se = c(0.1, 0.2), maf = c(0.2, 0.3),
+    tier = c("bonferroni", "suggestive"), credible_set = NA_character_,
+    genes = c("Glyma.01G000100", "Glyma.01G000200"),
+    nearest_gene = c("Glyma.01G000050", "Glyma.01G000250"),
+    gene_assembly = "Wm82.a4.v1",
+    stringsAsFactors = FALSE
+  )
+  utils::write.table(loci, file.path(dir, "gwas-loci.tsv"), sep = "\t",
+                     quote = FALSE, row.names = FALSE)
+  annot <- data.frame(
+    locus_id = paste0("all:oil_pct:L0", 1:2),
+    annotation_status = "ok",
+    gene_test_top_gene = loci$genes,
+    gene_test_top_p = c(0.001, 0.002),
+    pathway_status = "unavailable",
+    stringsAsFactors = FALSE
+  )
+  utils::write.table(annot, file.path(dir, "gwas-annotation.tsv"), sep = "\t",
+                     quote = FALSE, row.names = FALSE)
   writeLines(
     c(paste(c("index_snp", "locus", names(.sf_run_seqs)), collapse = ","),
       paste(c("NC_1_1_A_T", .sf_run_assay, .sf_run_seqs), collapse = ",")),
@@ -76,10 +101,20 @@ sf_source_r("sf_rocrate.R")
   marker <- file.path(fixture$root, "marker-bundle.json")
   panel <- file.path(fixture$root, "panel.csv")
   evidence_file <- file.path(fixture$root, "locus-evidence.tsv")
+  loci_file <- file.path(fixture$root, "gwas-loci.tsv")
+  annot_file <- file.path(fixture$root, "gwas-annotation.tsv")
   evidence <- utils::read.delim(evidence_file, check.names = FALSE,
                                 stringsAsFactors = FALSE, na.strings = NULL)
   cite <- evidence[evidence$locus_id == gwas_locus, , drop = FALSE]
   if (!nrow(cite)) cite <- evidence[1L, , drop = FALSE]
+  loci <- utils::read.delim(loci_file, check.names = FALSE,
+                            stringsAsFactors = FALSE)
+  src <- loci[loci$locus_id == gwas_locus, , drop = FALSE]
+  if (!nrow(src)) src <- loci[1L, , drop = FALSE]
+  annot <- utils::read.delim(annot_file, check.names = FALSE,
+                             stringsAsFactors = FALSE)
+  note <- annot[annot$locus_id == gwas_locus, , drop = FALSE]
+  if (!nrow(note)) note <- annot[1L, , drop = FALSE]
   gwas_row <- cbind(
     data.frame(run_id = gwas_run_id, locus_id = gwas_locus,
                index_snp = gwas_snp, stringsAsFactors = FALSE),
@@ -87,7 +122,16 @@ sf_source_r("sf_rocrate.R")
     data.frame(evidence_source = evidence_file,
                evidence_sha256 = digest::digest(file = evidence_file,
                                                 algo = "sha256"),
-               stringsAsFactors = FALSE)
+               stringsAsFactors = FALSE),
+    src[setdiff(sf_run_locus_fields, "index_snp")],
+    data.frame(source_table = loci_file,
+               source_sha256 = digest::digest(file = loci_file,
+                                              algo = "sha256"),
+               annotation_source = annot_file,
+               annotation_sha256 = digest::digest(file = annot_file,
+                                                  algo = "sha256"),
+               stringsAsFactors = FALSE),
+    note[sf_run_annotation_fields]
   )
   utils::write.table(gwas_row, gwas, sep = "\t", quote = FALSE,
                      row.names = FALSE)
@@ -350,6 +394,15 @@ test_that("a dossier and GWAS row for the same locus pass the identity check", {
   expect_equal(nrow(evidence), 8L)
   expect_true(all(evidence$ok))
   expect_true(any(checks$check == "gwas_evidence_hash" & checks$ok))
+  source <- checks[checks$check == "gwas_source_identity", , drop = FALSE]
+  expect_equal(nrow(source), 15L)
+  expect_true(all(source$ok))
+  expect_true(any(checks$check == "gwas_source_hash" & checks$ok))
+  annotation <- checks[checks$check == "gwas_annotation_identity", ,
+                       drop = FALSE]
+  expect_equal(nrow(annotation), 4L)
+  expect_true(all(annotation$ok))
+  expect_true(any(checks$check == "gwas_annotation_hash" & checks$ok))
 })
 
 test_that("a GWAS row that disagrees with its cited locus evidence fails", {
@@ -390,6 +443,50 @@ test_that("a GWAS row that disagrees with its cited locus evidence fails", {
     expect_false(all(checks$ok))
     # Every other link still verifies: only the cited evidence differs.
     expect_true(all(checks$ok[!grepl("^gwas_evidence", checks$check)]))
+    expect_error(sf_run_verify(run_file), "run chain is broken")
+  }
+})
+
+test_that("a GWAS row that disagrees with its cited locus tables fails", {
+  for (case in list(
+    list(field = "genes", value = "Glyma.99G999999"),
+    list(field = "gene_test_top_gene", value = "Glyma.99G999999"),
+    list(field = "source_sha256", value = strrep("0", 64))
+  )) {
+    root <- tempfile("sf-run-")
+    on.exit(unlink(root, recursive = TRUE), add = TRUE)
+    fixture <- .sf_run_fixture(root)
+    run_file <- .sf_run_chain(fixture)
+    gwas <- file.path(fixture$root, "gwas-locus.tsv")
+    tab <- utils::read.delim(gwas, check.names = FALSE, stringsAsFactors = FALSE,
+                             na.strings = NULL)
+    tab[[case$field]] <- case$value
+    utils::write.table(tab, gwas, sep = "\t", quote = FALSE, row.names = FALSE)
+    # Re-record every stage hash, as an edited row would have.
+    stages <- file.path(dirname(run_file), "stages")
+    for (stage in c("gwas", "dossier", "marker")) {
+      stage_file <- file.path(stages, paste0(stage, ".json"))
+      if (!file.exists(stage_file)) next
+      rec <- jsonlite::read_json(stage_file, simplifyVector = FALSE)
+      resolve <- function(x) {
+        path <- as.character(x$path)
+        if (grepl("^(/|[A-Za-z]:)", path)) path else file.path(fixture$root, path)
+      }
+      sf_run_add_stage(
+        run_file, stage, rec$tool, rec$tool_version,
+        inputs = vapply(rec$inputs, resolve, character(1)),
+        outputs = vapply(rec$outputs, resolve, character(1))
+      )
+    }
+
+    checks <- sf_run_verify(run_file, stop_on_error = FALSE)
+    source <- checks[grepl("^gwas_(source|annotation)", checks$check), ,
+                     drop = FALSE]
+    expect_true(any(!source$ok))
+    expect_false(all(checks$ok))
+    # Every other link still verifies: only the cited table copy differs.
+    expect_true(all(checks$ok[!grepl("^gwas_(source|annotation)",
+                                     checks$check)]))
     expect_error(sf_run_verify(run_file), "run chain is broken")
   }
 })

@@ -3,6 +3,39 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## SF-I2-SOURCE-IDENTITY — GWAS row vs the locus/annotation rows it cites (2026-12-09)
+
+**Status: done (2026-12-09).** Owner: roadmap worker.
+
+The run-scoped `gwas-locus.tsv` copies 15 columns from GWASILIY
+`gwas-loci.tsv`, four facts from `locus-annotation-v2.tsv`, and records
+`source_sha256` / `annotation_sha256`, but the verifier never re-read those
+rows. A copied `genes`, `effect` or annotation value edited with every stage
+hash re-recorded verified cleanly.
+
+- Change: `R/sf_run.R` adds `sf_run_locus_fields` and
+  `sf_run_annotation_fields`; `sf_run_verify()` reads the row's `source_table`
+  and `annotation_source`, selects the row whose `locus_id` matches, and adds
+  one `gwas_source_identity` / `gwas_annotation_identity` row per copied field
+  plus one `gwas_source_hash` / `gwas_annotation_hash` row per recorded digest.
+  A missing table, row or column fails. Numeric fields compare with a 1e-9
+  relative tolerance.
+- Test: `tests/testthat/test-sf-run.R` writes a real two-row locus and
+  annotation table and builds the GWAS row from them; the matched test pins 15
+  source identity rows, 4 annotation identity rows and both hash rows; a new
+  test pins the changed-gene, changed-annotation and changed-source-hash cases
+  with the rest of the chain green.
+- Evidence: `docs/metrics/roadmap-2026-12-09-source-identity.md`;
+  `signal.json`.
+- Result: mismatched copied cases detected 0/3 → 3/3; the real
+  `sf-i2-2026-12-08` chain verifies 86/86 checks (was 66), all 20 new checks
+  `ok`; full suite 417 pass.
+
+Acceptance: a run row whose copied locus or annotation value, or recorded
+source hash, disagrees with the cited table fails with the field and both
+values named; the matched real chain still verifies; full
+`Rscript tests/testthat.R` green.
+
 ## SF-I2-EVIDENCE-IDENTITY — GWAS row vs the locus-evidence row it cites (2026-12-09)
 
 **Status: done (2026-12-09).** Owner: roadmap worker.
