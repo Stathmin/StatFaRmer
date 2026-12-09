@@ -1,0 +1,8 @@
+{
+  "task": "I2 assert the run_id column in every tabular stage output",
+  "metric": "foreign run_id rows in tabular stage outputs detected (of 2 files)",
+  "baseline": 0,
+  "after": 2,
+  "delta": 2,
+  "verdict": "gain"
+}

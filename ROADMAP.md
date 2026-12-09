@@ -3,6 +3,34 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## SF-I2-ROW-RUN-ID — run_id column in tabular stage outputs (2026-12-09)
+
+**Status: done (2026-12-09).** Owner: roadmap worker.
+
+The I2 verifier compared the registry with the stage JSON files and hash-pinned
+every artifact, but the row-level `run_id` inside the tabular outputs was never
+read. The phenotype export's `phenotypes.csv` and the GWAS stage's
+`gwas-locus.tsv` both repeat `run_id` as their first column and are the join
+key downstream, so a row copied from another run with every hash re-recorded
+verified cleanly.
+
+- Change: `R/sf_run.R` reads each run-scoped `.tsv`/`.csv` output in
+  `sf_run_verify()` and adds one `row_run_id` check per file when a `run_id`
+  column is present: every value must equal the registry's `run_id`. A foreign,
+  blank or `NA` value fails; a table without the column is skipped.
+- Test: `tests/testthat/test-sf-run.R` fixture writes a real phenotype row and
+  accepts `phenotype_run_id`/`gwas_run_id`; the matched test pins two
+  `row_run_id` rows; a new test pins the two foreign-id cases with the rest of
+  the chain green.
+- Evidence: `docs/metrics/roadmap-2026-12-09-row-run-id.md`; `signal.json`.
+- Result: foreign run_id rows detected 0/2 → 2/2; the real
+  `sf-i2-2026-12-08` chain verifies with both `row_run_id` checks `ok`; full
+  suite 376 pass.
+
+Acceptance: a tabular stage output with a foreign `run_id` fails with the stage
+and file named; the matched real chain still verifies; full
+`Rscript tests/testthat.R` green.
+
 ## SF-I2-MARKER-IDENTITY — marker↔GWAS locus equality in the run verifier (2026-12-09)
 
 **Status: done (2026-12-09).** Owner: roadmap worker.

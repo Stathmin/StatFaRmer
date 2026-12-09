@@ -362,6 +362,35 @@ sf_run_verify <- function(run_file,
     }
   }
 
+  # A tabular stage output repeats the run id in a column as the join key for
+  # downstream tools. The file hash pins the bytes but not that the rows belong
+  # to this run: a row copied from another run with its hash re-recorded would
+  # pass every other check. Assert the column, not the filename.
+  for (stage in names(records)) {
+    record <- records[[stage]]
+    for (file in record$outputs) {
+      path <- as.character(file$path)
+      if (!grepl("\\.(tsv|csv)$", path)) next
+      resolved <- if (grepl("^(/|[A-Za-z]:)", path)) path else file.path(root, path)
+      if (!file.exists(resolved)) next
+      tab <- tryCatch(
+        utils::read.table(resolved, header = TRUE,
+                          sep = if (grepl("\\.csv$", path)) "," else "\t",
+                          check.names = FALSE, stringsAsFactors = FALSE,
+                          comment.char = ""),
+        error = function(e) NULL
+      )
+      if (is.null(tab) || !"run_id" %in% names(tab)) next
+      ids <- unique(as.character(tab$run_id))
+      same <- all(ids == run$run_id)
+      rows[[length(rows) + 1L]] <- sf_run_check_row(
+        stage, "row_run_id", same,
+        paste0(path, " ", if (same) "ok" else paste0(
+          "foreign run_id ", paste(setdiff(ids, run$run_id), collapse = ", ")))
+      )
+    }
+  }
+
   # The GWAS stage row the dossier must agree with. The run is scoped to one
   # locus, so the first run-scoped locus table is that row.
   gwas_locus <- NULL
