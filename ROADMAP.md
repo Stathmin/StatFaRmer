@@ -3,6 +3,33 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## ENV-EMMEANS-MISSING-01 — verification row for the emmeans/Dunnett gap (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: environment worker.
+
+Verification row for `ENV-EMMEANS-MISSING` (merged to `main` as `5b59a35`).
+Re-measured on a checkout cut from that merge, so the finding is confirmed
+from the merged state, not only from the branch that fixed it.
+
+- **Правка.** None. `emmeans` 1.11.2-8 with `estimability` 1.5.1,
+  `mvtnorm` 1.3-3 and `numDeriv` 2016.8-1.1 are present in
+  `/opt/R-4.6.1/lib/R/library` and match `renv.lock` (`Source: Repository`);
+  no R source, test or lockfile change in this row.
+- **Проверка.** `test_file("tests/testthat/test-blup-ranking.R")` →
+  `FAIL 0 | WARN 0 | SKIP 0 | PASS 27`; the `checks` test contributes 5 passing
+  assertions. The `checks = "cvA"` probe returns `success = TRUE`,
+  `meta$dunnett_message` NULL and a 3-row `summary_emm` frame
+  (`contrast, estimate, SE, df, z.ratio, p.value`, `cvB - cvA` … `cvD - cvA`,
+  all `p.value < .0001`, FDR over 3 tests).
+- **Блокер.** None. `requireNamespace("emmeans")` is TRUE.
+- **Следствие.** The `checks` branch keeps executed coverage on `main`.
+  `lmerTest` is still absent, so the requested `satterthwaite` df silently
+  falls back to asymptotic `df = Inf`; the contrast still runs.
+
+Acceptance: measured artefact `docs/metrics/f-env-emmeans-missing-01-2026-12-10.md`
+reports the probe, the pinned versions and the targeted test counts; the
+`checks` test reports 5 pass and the file `0 skip`.
+
 ## ENV-EMMEANS-MISSING — Dunnett-vs-checks assertions actually run (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: environment worker.
