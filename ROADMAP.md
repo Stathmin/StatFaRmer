@@ -3,6 +3,35 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## ENV-PSYCH-MISSING-02 — lockfile declares the pinned interpreter's R series (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: environment worker.
+
+`ENV-PSYCH-MISSING` closed the `psych` gap, but left `renv.lock` declaring
+`R$Version = "4.5.1"` while every metric and test ran on `R version 4.6.1
+(2026-06-24)` from `/opt/R-4.6.1`. renv's own version gate compared the two and
+reported a mismatch, so a fresh `renv::restore()` on the pinned interpreter was
+not certified to reproduce the measured environment.
+
+- Change: `renv.lock` `R.Version` is raised from `4.5.1` to `4.6.1` by renv's
+  lockfile writer (`renv:::renv_lockfile_write`), so the field keeps renv's own
+  encoding of `R.version` major.minor. The 187 package records are unchanged
+  byte for byte; the diff is one line.
+- Evidence: `docs/metrics/f-env-psych-missing-02-2026-12-10.md` records the
+  before/after gate (`FALSE` → `TRUE`), the `renv_load_r()` messages and the
+  package-set equality check against `main`.
+- Result: `renv_status_check_version()` returns `TRUE` (was `FALSE`) and
+  `renv_load_r()` no longer prints `lockfile was generated with R 4.5.1`. A
+  scratch restore with `packages = character(0)` completes, but that path does
+  not run the gate itself, so the gate functions are the evidence.
+- Not changed: no `.Rprofile`; tests keep running against the pinned
+  interpreter's system library, as before. Rationale and risk in the artefact.
+
+Acceptance: `jsonlite::fromJSON("renv.lock")$R$Version` equals the interpreter's
+major.minor (`4.6.1`); `renv:::renv_status_check_version()` is `TRUE`;
+`renv:::renv_load_r()` emits no mismatch line; the 187 package records are
+identical to `main`.
+
 ## SF-I2-MARKER-CHECKS — marker bundle vs the panel tiers, checks and power it cites (2026-12-09)
 
 **Status: done (2026-12-09).** Owner: roadmap worker.
