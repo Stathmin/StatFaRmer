@@ -3,6 +3,38 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## SF-BLUP-SOY325 — BLUP ranking validated on the real 325-cultivar soybean screen (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: stats worker.
+
+`fitBlupModels()` was covered on the mini fixture only; this row validates it on
+the real merged soybean screen and replaces the optional probe as the evidence.
+
+- **Правка.** Added `scripts/validate_blup_soy325.R` (one command:
+  `/opt/R-4.6.1/bin/Rscript scripts/validate_blup_soy325.R`). It loads
+  `data/digital-gwas-2025-07-14/project_2025-07-14_b51-91_soy/project_2025-07-14_b51-91_soy_merged_table.rds`,
+  collapses plant × time with `collapsePlantsBySelectedTimes()`
+  (mean/auc/peak), fits
+  `mean ~ (1|cultivar) + (1|repeat) + (1|table_no)` with
+  `apply_spatial = FALSE` (X:Y ignored), and writes
+  `docs/metrics/sf-blup-soy325-2026-12-10.md`.
+- **Проверка.** 2976 merged rows → 984 plant rows; 325 named cultivars
+  (`cultivar` has 326 distinct values counting `NA`; the 9 `91:6:1`–`91:8:3`
+  wells are empty and drop); 975 model rows; `nrow(genotype_table)` = 325 =
+  named cultivars. Entry-mean H² = 0.909 (plot-basis `fit$h2` = 0.769),
+  reliability mean 0.824, `var(BLUP)/var(BLUE)` = 0.560. Spearman ρ vs BLUE:
+  0.888 all 325, 0.716 on the BLUP top-20, 0.439 on the 26-cultivar union;
+  top-20 overlap 14/20. Runtime 2.20 s. `Rscript tests/testthat.R` exits 0
+  (`FAIL 0 | WARN 4 | SKIP 1 | PASS 443`). Evidence:
+  `docs/metrics/sf-blup-soy325-2026-12-10.md`.
+- **Блокер.** None. No marker/pedigree matrix in the merged table, so this is
+  design-BLUP, not marker-based GBLUP; `reduceTraitsPCA()` is out of scope for
+  this row.
+- **Следствие.** The real screen reproduces the SOTA single-environment workflow
+  (entry-mean H², reliability/shrinkage, Spearman BLUP-vs-BLUE rank stability;
+  Escamilla et al. 2025, Bernardo 2020, Holland & Piepho 2024) and replaces the
+  mini-fixture-only evidence for `fitBlupModels()`.
+
 ## ROADMAP-FIELD-TAXONOMY — every roadmap section uses the board's four fields (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: roadmap worker.
