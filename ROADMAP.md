@@ -3,6 +3,37 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## ENV-PSYCH-MISSING — psych available to the S2 repeatability suite (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: environment worker.
+
+`SF-BLUP-DR-ROW` left 7 failures in `test-sf-repeatability.R`: `psych` was
+not installed in `/opt/R-4.6.1`, so `psych::ICC()` was unavailable and
+`sf_repeatability()` returned `NA` ICC and bounds. `S-ICC-UNBALANCED` and
+`SF-S2-REPEATABILITY` quote results that depend on that package.
+
+- **Правка.** `psych` 2.6.9 is installed in the pinned interpreter
+  (`/opt/R-4.6.1/lib/R/library/psych`) and recorded in `renv.lock` as
+  `Repository`/CRAN (`commit 74d0aad`, merged to `main` as `0d7ca6e`), so a
+  fresh `renv::restore()` installs the same version. No R source changed.
+- **Проверка.** `/opt/R-4.6.1/bin/Rscript -e
+  'requireNamespace("psych", quietly=TRUE)'` → `TRUE`;
+  `test_file("tests/testthat/test-sf-repeatability.R")` → `[ FAIL 0 | WARN 0
+  | SKIP 0 | PASS 30 ]`; full `Rscript tests/testthat.R` exits 0 with
+  `[ FAIL 0 | WARN 1 | SKIP 2 | PASS 438 ]` (the 7 former failures recovered,
+  +7 pass). The remaining warning is the X11 device warning from
+  `test-sf-qc-report.R`; the 2 skips are `emmeans` absent and the optional
+  `tmp/probe_blup_soy325.rds` probe.
+- **Блокер.** None. The previous finding is closed; no command now returns
+  `FALSE` for the `psych` probe.
+- **Следствие.** The S2 suite is green and reproducible from the lockfile, so
+  `S-ICC-UNBALANCED` / `SF-S2-REPEATABILITY` acceptance records no longer ride
+  on an environment gap. Evidence: `docs/metrics/env-psych-missing-2026-12-10.md`.
+
+Acceptance: `requireNamespace("psych", quietly=TRUE)` is `TRUE` and reports
+2.6.9; `renv.lock` carries `psych` 2.6.9; `test-sf-repeatability.R` passes
+30/30; the full suite final line is `[ FAIL 0 | WARN 1 | SKIP 2 | PASS 438 ]`.
+
 ## SF-BLUP-DR-ROW — BLUP ranking and trait reduction on the board (2026-12-09)
 
 **Status: done (2026-12-09).** Owner: worker SF-BLUP-DR-ROW.
