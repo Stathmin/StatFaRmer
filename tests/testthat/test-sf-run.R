@@ -12,6 +12,12 @@ sf_source_r("sf_rocrate.R")
   AS_alt_tailed = "GAAGGTCGGAGTCAACGGATTAACAATGATGTATGAAAGAAGCAGA"
 )
 
+.sf_run_evidence <- c(
+  h2_locus = "0.1", cs_source = "none", cs_size = NA, cs_pip = NA,
+  replication_status = "validated_some", validate_scan = "dense",
+  validate_n_years = "3", loo_status = "not_estimable"
+)
+
 .sf_run_fixture <- function(dir, phenotype_run_id = "sf-test-run") {
   proj <- file.path(dir, "project_run")
   dir.create(proj, recursive = TRUE, showWarnings = FALSE)
@@ -26,6 +32,13 @@ sf_source_r("sf_rocrate.R")
                paste(phenotype_run_id, "1:1:1,height_mm",
                      "2026-01-01T00:00:00Z,12.5", sep = ",")),
              file.path(export, "phenotypes.csv"))
+  evidence <- data.frame(locus_id = paste0("all:oil_pct:L0", 1:2),
+                         stringsAsFactors = FALSE)
+  for (field in sf_run_evidence_fields) {
+    evidence[[field]] <- rep(unname(.sf_run_evidence[[field]]), 2)
+  }
+  utils::write.table(evidence, file.path(dir, "locus-evidence.tsv"),
+                     sep = "\t", quote = FALSE, row.names = FALSE)
   writeLines(
     c(paste(c("index_snp", "locus", names(.sf_run_seqs)), collapse = ","),
       paste(c("NC_1_1_A_T", .sf_run_assay, .sf_run_seqs), collapse = ",")),
@@ -62,11 +75,22 @@ sf_source_r("sf_rocrate.R")
   sidecar <- file.path(fixture$root, "dossier-provenance.json")
   marker <- file.path(fixture$root, "marker-bundle.json")
   panel <- file.path(fixture$root, "panel.csv")
-  writeLines(
-    c("run_id\tlocus_id\tindex_snp",
-      paste(gwas_run_id, gwas_locus, gwas_snp, sep = "\t")),
-    gwas
+  evidence_file <- file.path(fixture$root, "locus-evidence.tsv")
+  evidence <- utils::read.delim(evidence_file, check.names = FALSE,
+                                stringsAsFactors = FALSE, na.strings = NULL)
+  cite <- evidence[evidence$locus_id == gwas_locus, , drop = FALSE]
+  if (!nrow(cite)) cite <- evidence[1L, , drop = FALSE]
+  gwas_row <- cbind(
+    data.frame(run_id = gwas_run_id, locus_id = gwas_locus,
+               index_snp = gwas_snp, stringsAsFactors = FALSE),
+    cite[sf_run_evidence_fields],
+    data.frame(evidence_source = evidence_file,
+               evidence_sha256 = digest::digest(file = evidence_file,
+                                                algo = "sha256"),
+               stringsAsFactors = FALSE)
   )
+  utils::write.table(gwas_row, gwas, sep = "\t", quote = FALSE,
+                     row.names = FALSE)
   file.copy(dossier_src, dossier, overwrite = TRUE)
   jsonlite::write_json(
     list(
@@ -322,6 +346,52 @@ test_that("a dossier and GWAS row for the same locus pass the identity check", {
   row_ids <- checks[checks$check == "row_run_id", , drop = FALSE]
   expect_equal(nrow(row_ids), 2L)
   expect_true(all(row_ids$ok))
+  evidence <- checks[checks$check == "gwas_evidence_identity", , drop = FALSE]
+  expect_equal(nrow(evidence), 8L)
+  expect_true(all(evidence$ok))
+  expect_true(any(checks$check == "gwas_evidence_hash" & checks$ok))
+})
+
+test_that("a GWAS row that disagrees with its cited locus evidence fails", {
+  for (case in list(
+    list(field = "h2_locus", value = "0.999"),
+    list(field = "evidence_sha256", value = strrep("0", 64))
+  )) {
+    root <- tempfile("sf-run-")
+    on.exit(unlink(root, recursive = TRUE), add = TRUE)
+    fixture <- .sf_run_fixture(root)
+    run_file <- .sf_run_chain(fixture)
+    gwas <- file.path(fixture$root, "gwas-locus.tsv")
+    tab <- utils::read.delim(gwas, check.names = FALSE, stringsAsFactors = FALSE,
+                             na.strings = NULL)
+    tab[[case$field]] <- case$value
+    utils::write.table(tab, gwas, sep = "\t", quote = FALSE, row.names = FALSE)
+    # Re-record the file hash in every stage that lists it, as a row copied
+    # from another source with its hashes re-recorded would have.
+    stages <- file.path(dirname(run_file), "stages")
+    for (stage in c("gwas", "dossier", "marker")) {
+      stage_file <- file.path(stages, paste0(stage, ".json"))
+      if (!file.exists(stage_file)) next
+      rec <- jsonlite::read_json(stage_file, simplifyVector = FALSE)
+      resolve <- function(x) {
+        path <- as.character(x$path)
+        if (grepl("^(/|[A-Za-z]:)", path)) path else file.path(fixture$root, path)
+      }
+      sf_run_add_stage(
+        run_file, stage, rec$tool, rec$tool_version,
+        inputs = vapply(rec$inputs, resolve, character(1)),
+        outputs = vapply(rec$outputs, resolve, character(1))
+      )
+    }
+
+    checks <- sf_run_verify(run_file, stop_on_error = FALSE)
+    evidence <- checks[grepl("^gwas_evidence", checks$check), , drop = FALSE]
+    expect_true(any(!evidence$ok))
+    expect_false(all(checks$ok))
+    # Every other link still verifies: only the cited evidence differs.
+    expect_true(all(checks$ok[!grepl("^gwas_evidence", checks$check)]))
+    expect_error(sf_run_verify(run_file), "run chain is broken")
+  }
 })
 
 test_that("a marker bundle for another locus fails the cross-stage identity check", {

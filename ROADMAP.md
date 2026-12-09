@@ -3,6 +3,36 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## SF-I2-EVIDENCE-IDENTITY — GWAS row vs the locus-evidence row it cites (2026-12-09)
+
+**Status: done (2026-12-09).** Owner: roadmap worker.
+
+The run-scoped `gwas-locus.tsv` carries eight cited locus-evidence fields plus
+`evidence_source` and `evidence_sha256`, and the source table is hashed as a
+stage input. The verifier never re-read the cited row, so an edited `h2_locus`
+or any other cited value with every stage hash re-recorded verified cleanly.
+
+- Change: `R/sf_run.R` resolves the row's `evidence_source` in
+  `sf_run_verify()`, selects the row whose `locus_id` matches, and adds one
+  `gwas_evidence_identity` row per cited field plus one `gwas_evidence_hash` row
+  for the recorded digest. Missing source, row or column fails; a row without
+  any evidence field is skipped. Numeric fields compare with a 1e-9 relative
+  tolerance because `write.table()` keeps 15 significant digits.
+- Test: `tests/testthat/test-sf-run.R` writes a real two-row evidence table and
+  builds the GWAS row from the row it cites; the matched test pins 8 identity
+  rows and the hash row; a new test pins the changed-field and changed-hash
+  cases with the rest of the chain green.
+- Evidence: `docs/metrics/roadmap-2026-12-09-evidence-identity.md`;
+  `signal.json`.
+- Result: mismatched cited evidence detected 0/2 → 2/2; the real
+  `sf-i2-2026-12-08` chain verifies 66/66 checks, including 8 identity rows and
+  the evidence hash `2ccfa121…`; full suite 399 pass.
+
+Acceptance: a run row whose cited evidence value or recorded source hash
+disagrees with the named `locus-evidence.tsv` fails with the field and both
+values named; the matched real chain still verifies; full
+`Rscript tests/testthat.R` green.
+
 ## SF-I2-MARKER-PANEL — marker bundle vs the validation panel row it cites (2026-12-09)
 
 **Status: done (2026-12-09).** Owner: roadmap worker.

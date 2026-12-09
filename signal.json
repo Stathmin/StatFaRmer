@@ -1,6 +1,6 @@
 {
-  "task": "I2 assert the marker bundle against the validation panel row it cites",
-  "metric": "mismatched marker panel fields detected (of 2 cases)",
+  "task": "I2 assert the GWAS row against the locus-evidence row it cites",
+  "metric": "mismatched cited evidence values detected (of 2 cases)",
   "baseline": 0,
   "after": 2,
   "delta": 2,

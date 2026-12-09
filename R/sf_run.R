@@ -394,6 +394,7 @@ sf_run_verify <- function(run_file,
   # The GWAS stage row the dossier must agree with. The run is scoped to one
   # locus, so the first run-scoped locus table is that row.
   gwas_locus <- NULL
+  gwas_row <- NULL
   gwas_stage <- records[["gwas"]]
   if (!is.null(gwas_stage)) {
     gwas_tables <- Filter(function(x) grepl("\\.tsv$", as.character(x$path)),
@@ -405,6 +406,7 @@ sf_run_verify <- function(run_file,
         row <- utils::read.delim(resolved, check.names = FALSE,
                                  stringsAsFactors = FALSE, nrows = 1L)
         if (nrow(row)) {
+          gwas_row <- row
           field <- function(name) {
             if (is.null(row[[name]])) NA_character_ else as.character(row[[name]])
           }
@@ -412,6 +414,71 @@ sf_run_verify <- function(run_file,
                              index_snp = field("index_snp"))
         }
       }
+    }
+  }
+
+  # The GWAS row copies the cited locus-evidence fields and the evidence hash
+  # from the published table. Hashing that table pins its bytes but not that the
+  # row still agrees with it, so an edited value with every hash re-recorded
+  # would pass. Re-read the row's cited source, compare each copied field and
+  # the recorded source hash.
+  if (!is.null(gwas_row) && any(sf_run_evidence_fields %in% names(gwas_row))) {
+    first <- function(name) {
+      if (is.null(gwas_row[[name]])) NA_character_ else as.character(gwas_row[[name]])
+    }
+    norm <- function(x) if (length(x) != 1L || is.na(x)) "NA" else as.character(x)
+    # Numeric fields lose trailing digits when the row is written, so compare
+    # parsed numbers with a small relative tolerance; other fields stay exact.
+    same_value <- function(got, want) {
+      if (identical(norm(got), norm(want))) return(TRUE)
+      if (norm(got) == "NA" || norm(want) == "NA") return(FALSE)
+      nums <- suppressWarnings(as.numeric(c(got, want)))
+      if (anyNA(nums)) return(FALSE)
+      isTRUE(abs(nums[[1L]] - nums[[2L]]) <= 1e-9 * max(1, abs(nums)))
+    }
+    source_path <- first("evidence_source")
+    resolved <- if (is.na(source_path)) NULL else
+      if (grepl("^(/|[A-Za-z]:)", source_path)) source_path else
+        file.path(root, source_path)
+    evidence <- if (!is.null(resolved) && file.exists(resolved)) {
+      tryCatch(
+        utils::read.delim(resolved, check.names = FALSE, stringsAsFactors = FALSE,
+                          colClasses = "character", na.strings = NULL),
+        error = function(e) NULL
+      )
+    } else NULL
+    cite <- if (is.null(evidence) || !"locus_id" %in% names(evidence)) NULL else
+      evidence[as.character(evidence$locus_id) == first("locus_id"), , drop = FALSE]
+    if (!is.null(cite) && nrow(cite)) {
+      cite <- cite[1L, , drop = FALSE]
+      for (field in sf_run_evidence_fields) {
+        got <- first(field)
+        if (is.null(cite[[field]])) {
+          same <- FALSE
+          want <- "(missing column)"
+        } else {
+          want <- as.character(cite[[field]][1L])
+          same <- same_value(got, want)
+        }
+        rows[[length(rows) + 1L]] <- sf_run_check_row(
+          "gwas", "gwas_evidence_identity", same,
+          paste0("gwas-locus.tsv ", field, " ", norm(got),
+                 " vs evidence ", norm(want))
+        )
+      }
+      actual <- digest::digest(file = resolved, algo = "sha256")
+      same <- identical(first("evidence_sha256"), actual)
+      rows[[length(rows) + 1L]] <- sf_run_check_row(
+        "gwas", "gwas_evidence_hash", same,
+        paste0("evidence_sha256 ", norm(first("evidence_sha256")),
+               if (same) " ok" else paste0(" vs actual ", actual))
+      )
+    } else {
+      rows[[length(rows) + 1L]] <- sf_run_check_row(
+        "gwas", "gwas_evidence_identity", FALSE,
+        paste0("evidence row ", norm(first("locus_id")), " not found in ",
+               norm(source_path))
+      )
     }
   }
 

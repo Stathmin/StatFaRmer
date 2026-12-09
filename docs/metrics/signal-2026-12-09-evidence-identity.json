@@ -1,0 +1,8 @@
+{
+  "task": "I2 assert the GWAS row against the locus-evidence row it cites",
+  "metric": "mismatched cited evidence values detected (of 2 cases)",
+  "baseline": 0,
+  "after": 2,
+  "delta": 2,
+  "verdict": "gain"
+}
