@@ -24,7 +24,7 @@ the real merged soybean screen and replaces the optional probe as the evidence.
   named cultivars. Entry-mean H² = 0.909 (plot-basis `fit$h2` = 0.769),
   reliability mean 0.824, `var(BLUP)/var(BLUE)` = 0.560. Spearman ρ vs BLUE:
   0.888 all 325, 0.716 on the BLUP top-20, 0.439 on the 26-cultivar union;
-  top-20 overlap 14/20. Runtime 2.19 s. `Rscript tests/testthat.R` exits 0
+  top-20 overlap 14/20. Runtime 2.20 s. `Rscript tests/testthat.R` exits 0
   (`FAIL 0 | WARN 4 | SKIP 1 | PASS 443`). Evidence:
   `docs/metrics/sf-blup-soy325-2026-12-10.md`.
 - **Блокер.** None. No marker/pedigree matrix in the merged table, so this is

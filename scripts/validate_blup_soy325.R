@@ -382,7 +382,10 @@ report <- c(
     "R ", pkg[["R"]], "; lme4 ", pkg[["lme4"]], "; emmeans ",
     pkg[["emmeans"]], "; lmerTest ", pkg[["lmerTest"]], "; jsonlite ",
     pkg[["jsonlite"]], "; testthat ", pkg[["testthat"]],
-    ". Interpreter: `/opt/R-4.6.1/bin/Rscript`."
+    ". Interpreter: `/opt/R-4.6.1/bin/Rscript`. Pre-existing lock drift ",
+    "(`renv.lock` pins lme4 1.1-37 while the check library has 2.0-6) is ",
+    "documented in `docs/metrics/f-env-emmeans-missing-02-2026-12-10.md`; ",
+    "this artifact records the actual runtime versions."
   ),
   "",
   "## Scope note",
