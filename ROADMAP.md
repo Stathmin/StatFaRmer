@@ -3,6 +3,32 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## ENV-PSYCH-MISSING-03 — suite entrypoint exits non-zero on a red suite (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: environment worker.
+
+`tests/testthat.R` called `test_dir(..., stop_on_failure = FALSE)` and never
+inspected the result, so a red suite printed its failures and still exited 0.
+The `ENV-PSYCH-MISSING` run recorded `[ FAIL 7 | WARN 1 | SKIP 2 | PASS 431 ]`
+yet returned status 0, so an exit-code-only CI gate accepted it.
+
+- **Change.** `tests/testthat.R` keeps `stop_on_failure = FALSE` so every file
+  still runs, then reads `as.data.frame(results)` and calls
+  `quit(status = 1)` when any `failed` count is positive or any `error` is
+  `TRUE`. Warnings and skips do not fail the process.
+- **Evidence.** `docs/metrics/f-env-psych-missing-03-2026-12-10.md` runs the
+  real entrypoint against controlled test directories: failing and erroring
+  suites go from exit 0 to exit 1, while warning-only, skip-only and green
+  suites stay at exit 0.
+- **Result.** The gate now signals a red suite with a non-zero status, so the
+  `ENV-PSYCH-MISSING` replay would exit 1 with `FAIL 7` instead of 0.
+- **Not changed.** No test expectation, no package version, no `renv.lock`
+  entry; the suite's own pass/fail decision is untouched.
+
+Acceptance: a test directory with one failed or one errored test makes
+`Rscript tests/testthat.R` exit 1 while still printing the full `[ FAIL n ]`
+summary; a green, warning-only or skip-only directory still exits 0.
+
 ## ENV-PSYCH-MISSING — psych available to the S2 repeatability suite (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: environment worker.
