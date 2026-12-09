@@ -3,6 +3,33 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-SF-BLUP-SOY325-01 — the soy-325 table has 325 named cultivars; the 326th value is `NA` (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: stats worker.
+
+Orchestrator finding from `SF-BLUP-SOY325`. The merged table has 326 distinct
+`cultivar` values only because 27 empty-well rows (9 plants, `91:6:1`–`91:8:3`)
+carry `NA` cultivar/`repeat`/`table_no` and height 0. A genotype table that keeps
+all named cultivars must have 325 rows, not 326.
+
+- **Правка.** Added `scripts/verify_soy325_cultivar_count.R` (one command:
+  `/opt/R-4.6.1/bin/Rscript scripts/verify_soy325_cultivar_count.R`). It loads
+  `data/digital-gwas-2025-07-14/project_2025-07-14_b51-91_soy/project_2025-07-14_b51-91_soy_merged_table.rds`,
+  counts the empty wells, collapses plant × time with
+  `collapsePlantsBySelectedTimes()` and fits
+  `mean ~ (1|cultivar) + (1|repeat) + (1|table_no)` via `fitBlupModels()` with
+  `apply_spatial = FALSE`, `top_k = 0`. No R source and no test changed.
+- **Проверка.** 2976 merged rows, 27 with `NA` cultivar = the 27 empty wells
+  (9 plants × 3 time points, height 0); 984 plant rows, 9 with `NA` cultivar and
+  mean 0; 326 distinct `cultivar` values incl `NA`, 325 named, 0 blank names;
+  975 complete-case rows; `nrow(genotype_table)` = 325 = named cultivars and the
+  table has no `NA` level. Evidence:
+  `docs/metrics/f-sf-blup-soy325-01-2026-12-10.md`.
+- **Блокер.** None.
+- **Следствие.** The four count statements in `SF-BLUP-SOY325` are reproduced
+  from the raw merged table; 325 is the correct genotype count for this screen
+  and the 326th value is the empty-well `NA`, not a cultivar.
+
 ## SF-BLUP-SOY325 — BLUP ranking validated on the real 325-cultivar soybean screen (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: stats worker.
