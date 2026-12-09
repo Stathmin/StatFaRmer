@@ -3,6 +3,15 @@
 sf_source_r("sf_run.R")
 sf_source_r("sf_rocrate.R")
 
+.sf_run_assay <- "all:PC5@ilr2:L02"
+.sf_run_seqs <- c(
+  AS_ref = "AACAATGATGTATGAAAGAAGCAGC",
+  AS_alt = "AACAATGATGTATGAAAGAAGCAGA",
+  COM = "TGTCAGAAATTCGCCACCCTTTACT",
+  AS_ref_tailed = "GAAGGTGACCAAGTTCATGCTAACAATGATGTATGAAAGAAGCAGC",
+  AS_alt_tailed = "GAAGGTCGGAGTCAACGGATTAACAATGATGTATGAAAGAAGCAGA"
+)
+
 .sf_run_fixture <- function(dir, phenotype_run_id = "sf-test-run") {
   proj <- file.path(dir, "project_run")
   dir.create(proj, recursive = TRUE, showWarnings = FALSE)
@@ -17,8 +26,11 @@ sf_source_r("sf_rocrate.R")
                paste(phenotype_run_id, "1:1:1,height_mm",
                      "2026-01-01T00:00:00Z,12.5", sep = ",")),
              file.path(export, "phenotypes.csv"))
-  writeLines("index_snp,locus\nNC_038242.2_5250286_G_T,all:PC5@ilr2:L02",
-             file.path(dir, "panel.csv"))
+  writeLines(
+    c(paste(c("index_snp", "locus", names(.sf_run_seqs)), collapse = ","),
+      paste(c("NC_1_1_A_T", .sf_run_assay, .sf_run_seqs), collapse = ",")),
+    file.path(dir, "panel.csv")
+  )
   jsonlite::write_json(
     list(run_id = "soya-field-2026-12-01",
          locus = list(locus_id = "all:oil_pct:L01",
@@ -35,6 +47,9 @@ sf_source_r("sf_rocrate.R")
                           dossier_snp = gwas_snp,
                           marker_locus = gwas_locus,
                           marker_snp = gwas_snp,
+                          marker_assay = .sf_run_assay,
+                          marker_panel_locus = marker_assay,
+                          marker_as_ref = .sf_run_seqs[["AS_ref"]],
                           gwas_run_id = "sf-test-run") {
   run_file <- file.path(fixture$root, "run.json")
   sf_run_start(
@@ -65,7 +80,16 @@ sf_source_r("sf_rocrate.R")
   )
   jsonlite::write_json(
     list(run_id = "sf-test-run",
-         locus = list(locus_id = marker_locus, index_snp = marker_snp)),
+         assay_id = marker_assay,
+         locus = list(locus_id = marker_locus, index_snp = marker_snp),
+         source = list(path = panel, panel_locus = marker_panel_locus),
+         sequences = list(
+           AS_ref = marker_as_ref,
+           AS_alt = .sf_run_seqs[["AS_alt"]],
+           COM = .sf_run_seqs[["COM"]],
+           AS_ref_tailed = .sf_run_seqs[["AS_ref_tailed"]],
+           AS_alt_tailed = .sf_run_seqs[["AS_alt_tailed"]]
+         )),
     marker, auto_unbox = TRUE
   )
   sf_run_add_stage(
@@ -287,6 +311,14 @@ test_that("a dossier and GWAS row for the same locus pass the identity check", {
                             drop = FALSE]
   expect_equal(nrow(marker_identity), 2L)
   expect_true(all(marker_identity$ok))
+  panel_identity <- checks[checks$check == "marker_panel_identity", ,
+                           drop = FALSE]
+  expect_equal(nrow(panel_identity), 3L)
+  expect_true(all(panel_identity$ok))
+  panel_sequence <- checks[checks$check == "marker_panel_sequence", ,
+                           drop = FALSE]
+  expect_equal(nrow(panel_sequence), 5L)
+  expect_true(all(panel_sequence$ok))
   row_ids <- checks[checks$check == "row_run_id", , drop = FALSE]
   expect_equal(nrow(row_ids), 2L)
   expect_true(all(row_ids$ok))
@@ -309,7 +341,34 @@ test_that("a marker bundle for another locus fails the cross-stage identity chec
     expect_true(any(!identity$ok))
     expect_false(all(checks$ok))
     # Every other link in the chain still verifies: only identity differs.
-    expect_true(all(checks$ok[checks$check != "marker_locus_identity"]))
+    expect_true(all(checks$ok[!checks$check %in%
+                                c("marker_locus_identity",
+                                  "marker_panel_identity")]))
+    expect_error(sf_run_verify(run_file), "run chain is broken")
+  }
+})
+
+test_that("a marker bundle that disagrees with its cited panel row fails", {
+  for (mismatch in list(
+    list(marker_assay = "all:PC5@ilr2:L09",
+         marker_panel_locus = .sf_run_assay),
+    list(marker_as_ref = "TTTTTTTTTTTTTTTTTTTTTTTTT")
+  )) {
+    root <- tempfile("sf-run-")
+    on.exit(unlink(root, recursive = TRUE), add = TRUE)
+    fixture <- .sf_run_fixture(root)
+    run_file <- do.call(.sf_run_chain, c(list(fixture), mismatch))
+
+    checks <- sf_run_verify(run_file, stop_on_error = FALSE)
+    panel <- checks[checks$check %in% c("marker_panel_identity",
+                                        "marker_panel_sequence"), ,
+                    drop = FALSE]
+    expect_true(any(!panel$ok))
+    expect_false(all(checks$ok))
+    # Every other link in the chain still verifies: only the panel copy differs.
+    expect_true(all(checks$ok[!checks$check %in%
+                                c("marker_panel_identity",
+                                  "marker_panel_sequence")]))
     expect_error(sf_run_verify(run_file), "run chain is broken")
   }
 })

@@ -1,0 +1,8 @@
+{
+  "task": "I2 assert the marker bundle against the validation panel row it cites",
+  "metric": "mismatched marker panel fields detected (of 2 cases)",
+  "baseline": 0,
+  "after": 2,
+  "delta": 2,
+  "verdict": "gain"
+}

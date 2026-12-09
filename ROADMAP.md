@@ -3,6 +3,33 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## SF-I2-MARKER-PANEL — marker bundle vs the validation panel row it cites (2026-12-09)
+
+**Status: done (2026-12-09).** Owner: roadmap worker.
+
+The marker bundle copies its assay id and five primer sequences from the
+tidymarkers validation panel row and records that row's path and `sha256`, but
+the verifier only hashed the panel and compared the bundle locus with the GWAS
+row. A bundle that named another assay, or carried another row's primers, with
+every hash re-recorded verified cleanly.
+
+- Change: `R/sf_run.R` re-reads the bundle's `source.path` panel CSV in
+  `sf_run_verify()`, selects the row whose `locus` equals
+  `source.panel_locus`, and adds one `marker_panel_identity` row per copied
+  identity field (`assay_id`, `panel_locus`, `index_snp`) plus one
+  `marker_panel_sequence` row per sequence. A missing row or field fails.
+- Test: `tests/testthat/test-sf-run.R` writes a real panel row and marker
+  bundle; the matched test pins 3 identity and 5 sequence rows; a new test pins
+  the wrong-assay and wrong-sequence cases with the rest of the chain green.
+- Evidence: `docs/metrics/roadmap-2026-12-09-marker-panel.md`; `signal.json`.
+- Result: mismatched marker panel fields detected 0/2 → 2/2; the real
+  `sf-i2-2026-12-08` chain verifies with all 8 panel checks `ok`; full suite
+  388 pass.
+
+Acceptance: a bundle whose assay id or sequence disagrees with the cited panel
+row fails with the stage, bundle, field and both values named; the matched real
+chain still verifies; full `Rscript tests/testthat.R` green.
+
 ## SF-I2-ROW-RUN-ID — run_id column in tabular stage outputs (2026-12-09)
 
 **Status: done (2026-12-09).** Owner: roadmap worker.

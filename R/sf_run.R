@@ -492,6 +492,69 @@ sf_run_verify <- function(run_file,
                    paste0(" vs gwas ", want))
         )
       }
+      # The bundle copies its assay id and primer sequences from the cited
+      # validation panel row, but the recorded hash only pins the panel bytes.
+      # Re-read that row by its assay name and compare every copied field, so a
+      # bundle that names another assay or carries another row's primers fails.
+      panel_path <- if (is.null(bundle$source$path)) NULL else
+        as.character(bundle$source$path)
+      panel_resolved <- if (is.null(panel_path)) NULL else
+        if (grepl("^(/|[A-Za-z]:)", panel_path)) panel_path else
+          file.path(root, panel_path)
+      panel <- if (!is.null(panel_resolved) && file.exists(panel_resolved)) {
+        tryCatch(
+          utils::read.csv(panel_resolved, check.names = FALSE,
+                          stringsAsFactors = FALSE, na.strings = "NA"),
+          error = function(e) NULL
+        )
+      } else NULL
+      panel_locus <- if (is.null(bundle$source$panel_locus)) NULL else
+        as.character(bundle$source$panel_locus)
+      prow <- if (is.null(panel) || is.null(panel_locus) ||
+                  !"locus" %in% names(panel)) NULL else
+        panel[as.character(panel$locus) == panel_locus, , drop = FALSE]
+      if (!is.null(prow) && nrow(prow)) {
+        prow <- prow[1L, , drop = FALSE]
+        identity <- list(
+          assay_id = bundle$assay_id,
+          panel_locus = bundle$source$panel_locus,
+          index_snp = if (is.null(bundle$locus)) NULL else bundle$locus$index_snp
+        )
+        for (field in names(identity)) {
+          want <- if (field == "index_snp") {
+            if (is.null(prow[["index_snp"]])) NULL else
+              as.character(prow[["index_snp"]])
+          } else as.character(prow$locus)
+          got <- if (is.null(identity[[field]])) NULL else
+            as.character(identity[[field]])
+          same <- !is.null(want) && !is.null(got) && identical(got, want)
+          rows[[length(rows) + 1L]] <- sf_run_check_row(
+            "marker", "marker_panel_identity", same,
+            paste0(path, " ", field, " ", if (is.null(got)) "NA" else got,
+                   " vs panel ", if (is.null(want)) "NA" else want)
+          )
+        }
+        for (field in c("AS_ref", "AS_alt", "COM", "AS_ref_tailed",
+                        "AS_alt_tailed")) {
+          want <- if (is.null(prow[[field]])) NULL else
+            as.character(prow[[field]])
+          got <- if (is.null(bundle$sequences[[field]])) NULL else
+            as.character(bundle$sequences[[field]])
+          same <- !is.null(want) && !is.null(got) && identical(got, want)
+          rows[[length(rows) + 1L]] <- sf_run_check_row(
+            "marker", "marker_panel_sequence", same,
+            paste0(path, " ", field, " ", if (is.null(got)) "NA" else got,
+                   " vs panel ", if (is.null(want)) "NA" else want)
+          )
+        }
+      } else {
+        rows[[length(rows) + 1L]] <- sf_run_check_row(
+          "marker", "marker_panel_identity", FALSE,
+          paste0(path, " cites panel row ",
+                 if (is.null(panel_locus)) "NA" else panel_locus,
+                 " not found")
+        )
+      }
     }
   }
 
