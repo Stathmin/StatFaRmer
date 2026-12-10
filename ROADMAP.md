@@ -25,7 +25,7 @@ shipped reducer is covered on a 4-trait synthetic frame; this row covers it on
   `lightness_0_0_percent`, `lightness_100_100_percent`,
   `saturation_0_0_percent`; 984 plants (970 complete cases). k = 11 components
   reach cumulative 0.9137 (PC10 0.8968); PC1 0.3127, PC2 0.1937, PC3 0.1447,
-  PC1–PC3 0.6512. Runtime 31.8 s collapse, 0.2 s reducer, 33.4 s total.
+  PC1–PC3 0.6512. Runtime 33.1 s collapse, 0.1 s reducer, 34.3 s total.
   `out$meta$trait_cols` has no design IDs, `out$plant_df_with_pcs` keeps 984
   rows with `unit`/`cultivar`. Sparse l0 at alpha 0.0225 keeps 5/6/5 traits
   with 3-PC variance 0.6211 (95.4% of dense) and congruence
