@@ -3,6 +3,41 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-ROADMAP-FIELD-TAXONOMY-DUP-R1 — the queue's removal is now durable (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: roadmap worker.
+
+The duplicate was re-dispatched because `taskqueue.py remove` deleted the plan
+row and wrote nothing to `plan-status.json`. The finding file stayed in
+`findings/`, the next `findings` pass re-queued the id with no state entry, and
+`retired` was already terminal at dispatch but never written. The defect is in
+the queue tooling, not in the ROADMAP row or the previous artefact.
+
+- **Правка.** `/root/night/taskqueue.py` (outside the repo, no history):
+  `remove` now calls `remove_task()`, which drops the row and writes
+  `status: retired` with a reason to the state file; `ingest_findings()` skips
+  an id whose state is `retired`/`done` before it reads the plan; `add_task()`
+  refuses to re-add a closed id. The three queue paths gained `NIGHT_*`
+  overrides so the check runs the real CLI on copies. Evidence:
+  `docs/metrics/f-roadmap-field-taxonomy-dup-r1-2026-12-10.md`.
+- **Проверка.** On a copy: removal without a tombstone plus `findings` re-adds
+  the id (`1 finding(s) added`, state `{}`); `remove` plus the same `findings`
+  pass adds 0, plan `[]`, state `{'status': 'retired', 'reason': 'removed
+  from the plan'}`. `taskqueue.py --self-check` prints `queue_retirement=ok`
+  and exits 0; `scheduler.py --self-check` still prints `rework_closure=ok`.
+  Live evidence: inbox `.done` at 01:39, `sent_at` 03:42:56, worker
+  `ses_da2987a96ffePxABul6X0XWxG4`.
+- **Блокер.** None for the tooling. The tool is not under version control, so
+  the patch is reviewable only through the artefact's diff and md5 pair.
+- **Следствие.** A removed id is closed for ingestion and dispatch, not only
+  for the plan. Operators who want the work back must queue a new id; the live
+  `plan-2026-11-30.json` and `plan-status.json` were not edited, and the rows
+  already dispatched stay `done`.
+
+Acceptance: the artefact reproduces the defect with the exact commands it names
+(copy of the queue, `remove` semantics without a tombstone → `findings` re-adds
+the id) and shows it gone (tombstone written → 0 findings added).
+
 ## F-ENV-PSYCH-MISSING-02-R1 — the lockfile and bootstrap pin the interpreter's renv 1.3.1 (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: environment worker.
