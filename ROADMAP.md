@@ -40,6 +40,35 @@ board and records what each drift does.
 Acceptance: the guard exits 0 on the live board with `model quotes: 2 of 2`,
 each of the four named drifts exits 1, the test file exits 0, and the record is
 `docs/metrics/f-sf-blup-board-claim-guard-01-2026-12-10.md`.
+## F-SF-BLUP-DEFAULT-LANE-CLAIM-GUARD-01-LIMIT — the guard does not check the `apply_spatial = TRUE` code default (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: documentation worker.
+
+Orchestrator finding from `F-SF-BLUP-DEFAULT-LANE-CLAIM-GUARD-01`: the board
+guard is a documentation check. It cannot detect a source change that flips
+`shiny/app/module_blup_ranking.R:65` away from `value = TRUE`, which would
+decouple the shipped default from the lane B the board quotes.
+
+- **Правка.** No code change: this row records the measured design limit. The
+  probe copies the board, the guard and the module into `/tmp`, flips line 65
+  to `value = FALSE`, and shows the guard still exits 0. Evidence:
+  `docs/metrics/f-sf-blup-default-lane-claim-guard-01-limit-2026-12-10.md`.
+- **Проверка.** `grep -c` in `scripts/verify_blup_board_claims.R` is 0 for
+  `module_blup_ranking`, 0 for `apply_spatial` and 0 for `value = TRUE`; the
+  only file the guard opens is `ROADMAP.md`. On the copied tree the guard
+  prints `lane B quotes: 3 of 3` and `lane B app default: present` and exits 0
+  both before and after the flip, so the shipped default moved from lane B
+  (`0.814319`) to lane A (`0.932035`) with no gate change.
+- **Блокер.** None. The guard works as designed; the limit is that board text
+  and source defaults are not coupled. A source check is a separate row.
+- **Следствие.** The guard protects the prose, not the code. If the default is
+  flipped, the app ships the spatial-off lane while the board still calls lane
+  B the app default; only a check that reads the module default and compares
+  it to the board quote would catch that.
+
+Acceptance: the limit is measured on a mutated copy — the guard exits 0 with
+the default flipped — and the record is
+`docs/metrics/f-sf-blup-default-lane-claim-guard-01-limit-2026-12-10.md`.
 
 ## SF-TRAIT-REDUCTION-SOY325 — trait reduction validated on the real 325-cultivar soybean screen (2026-12-10)
 
