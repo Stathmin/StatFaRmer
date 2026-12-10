@@ -17,7 +17,7 @@ re-measures the current `main` with the pinned interpreter and records the
 re-dispatch.
 
 - **Правка.** Documentation only: this row plus
-  `docs/metrics/testthat-exit-code-2026-12-10.md`. `tests/testthat.R` is
+  `docs/metrics/f-testthat-exit-code-2026-12-10.md`. `tests/testthat.R` is
   already the fixed entrypoint (`37f4e03`); no test, script, config or
   dependency changes.
 - **Проверка.** `/opt/R-4.6.1/bin/Rscript tests/testthat.R` on this branch
@@ -27,7 +27,7 @@ re-dispatch.
   fail / error / green, against the pre-fix entrypoint
   (`37f4e03^:tests/testthat.R`) which gives exit 0 / 0 / 0 for the same
   trees: red detection 2/2 after, 0/2 before, no false positive. Evidence:
-  `docs/metrics/testthat-exit-code-2026-12-10.md`.
+  `docs/metrics/f-testthat-exit-code-2026-12-10.md`.
 - **Блокер.** None. The 7 failures from the original run were the missing
   `psych` package (`ENV-PSYCH-MISSING`), fixed by `686bf44`; the current suite
   is green, so the exit-1 path is proved on controlled failing and erroring
