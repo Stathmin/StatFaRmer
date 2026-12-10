@@ -3,6 +3,36 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-ROADMAP-FIELD-TAXONOMY-DUP — the queue's second field-taxonomy task is the merged one (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: roadmap worker.
+
+Orchestrator finding from `F-ROADMAP-FIELD-TAXONOMY`: the queue lists
+`F-ROADMAP-FIELD-TAXONOMY` (order 50) with the same finding and the same
+claimed fix that `646a54b` delivers and that the steward merged as `74224ea`.
+Redoing the rewrite would push a second artefact for one measurement.
+
+- **Правка.** No rewrite. The original fix stays as merged; this row adds
+  `scripts/verify_roadmap_fields.R`, one command that fails when any `##`
+  section stops carrying exactly the four board fields in order. The duplicate
+  queue entry is closed here instead of in a second taxonomy rewrite.
+- **Проверка.** Re-run of the field check on three trees: `984a2f0` (pre-fix)
+  27 sections, 4 uniform, 23 non-uniform — the queue's claimed finding
+  reproduces exactly; `646a54b` 28/28 uniform, each label 28/28; `origin/main`
+  `6339394` 37/37 uniform, each label 37/37. The 9 rows added after the fix
+  contribute 36 board-label bullets and remove 0, so the taxonomy did not
+  drift. Guard: `/opt/R-4.6.1/bin/Rscript scripts/verify_roadmap_fields.R`
+  exits 0 on `main` and exits 1 on a copy with `Блокер` renamed to `Blocker`.
+  Evidence: `docs/metrics/f-roadmap-field-taxonomy-dup-2026-12-10.md`.
+- **Блокер.** None. The merged artefact
+  `docs/metrics/f-roadmap-field-taxonomy-2026-12-10.md` is a symlink to
+  `f-roadmap-field-taxonomy-2026-12-10.md` (`65647fc`), so both cited paths
+  resolve to one file.
+- **Следствие.** One measurement, one artefact: the 4/27 → 27/27 result lives
+  only in the merged file; this row records the duplicate closure and the
+  zero-drift check over the 9 later rows, and the new guard stops a future row
+  from leaving the four-field set.
+
 ## F-SF-BLUP-SOY325-03 — `fitBlupModels()$h2` is the plot-basis ratio; the entry-mean H2 is 0.909 (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: stats worker.
