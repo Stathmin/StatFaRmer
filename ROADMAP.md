@@ -417,36 +417,42 @@ Redoing the rewrite would push a second artefact for one measurement.
   zero-drift check over the 9 later rows, and the new guard stops a future row
   from leaving the four-field set.
 
-## F-SF-BLUP-SOY325-03 — `fitBlupModels()$h2` is the plot-basis ratio; the entry-mean H2 is 0.909 (2026-12-10)
+## F-SF-BLUP-SOY325-03 — `fitBlupModels()$h2` is the plot-basis ratio; the shipped entry-mean H2 is 0.932035 (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: stats worker.
 
 Orchestrator finding from `SF-BLUP-SOY325`: `fitBlupModels()` returns
 `vg / (vg + ve)`, which is a plot-basis ratio. Ranking cultivar means across
 replicates needs the entry-mean H2, `vg / (vg + ve / r_bar)`, with the harmonic
-mean replicate count. The shipped value 0.769 understates the entry-mean 0.909
-by 0.140.
+mean replicate count. On the identified model (`SF-BLUP-MODEL-IDENT-01`, no
+`(1|table_no)`) the shipped value 0.820504 understates `h2_entry` 0.932035 with
+`r_bar` 3 by 0.112. The pre-fix aliased-model pair 0.769 / 0.909 is superseded
+by that model change; it belonged to vg 618.781, not the identified vg 851.013.
 
 - **Правка.** Added `scripts/verify_blup_h2_basis_soy325.R` (one command:
-  `/opt/R-4.6.1/bin/Rscript scripts/verify_blup_h2_basis_soy325.R`). It fits the
-  shipped soy-325 model through `fitBlupModels()`, recomputes the plot-basis
-  ratio from `varcomp`, computes the entry-mean H2 from the plant replicate
-  counts, and illustrates the harmonic vs arithmetic `r_bar` on an unbalanced
-  count vector. No R source and no test changed.
-- **Проверка.** `fit$h2` = 0.768719 equals `vg / (vg + ve)` exactly
-  (vg 618.781, ve 186.170). Entry-mean H2 = 0.908852 with `r_bar` = 3.000000
+  `/opt/R-4.6.1/bin/Rscript scripts/verify_blup_h2_basis_soy325.R`). It rebuilds
+  the pre-fix aliased fit (`+ (1|table_no)`) explicitly to keep the 0.769/0.909
+  lane reproducible, recomputes the plot-basis ratio from `varcomp`, computes the
+  entry-mean H2 from the plant replicate counts, illustrates the harmonic vs
+  arithmetic `r_bar` on an unbalanced count vector, and asserts the shipped
+  `fitBlupModels()` now satisfies `h2 = vg/(vg+ve)` and
+  `h2_entry = vg/(vg+ve/r_bar)`. No R source and no test changed.
+- **Проверка.** Shipped identified fit (spatial off, table term dropped): vg
+  851.013, ve 186.170, `h2` 0.820504, `h2_entry` 0.932035, `r_bar` 3.000000
   (325 genotypes, 975 rows, 3 plants each; harmonic = arithmetic = total/n in
-  this balanced screen). Difference = 0.1401. Mean reliability = 0.824
-  (range 0.7926–0.8249). The unbalanced illustration `r = 3,3,3,1` gives
+  this balanced screen). Pre-fix aliased lane printed by the script: vg 618.781,
+  `fit$h2` 0.768719 = `vg / (vg + ve)` exactly, entry-mean 0.908852, difference
+  0.1401, reliability mean 0.824 (range 0.7926–0.8249) — superseded by
+  `SF-BLUP-MODEL-IDENT-01`. The unbalanced illustration `r = 3,3,3,1` gives
   `r_bar` = 2.000 and H2 0.869 (harmonic) vs 0.893 (arithmetic). Evidence:
   `docs/metrics/f-sf-blup-soy325-03-2026-12-10.md`.
 - **Блокер.** None.
-- **Следствие.** The returned value is correct as a plot-basis ratio and the UI
+- **Следствие.** The plot-basis `h2` is correct as a plot-basis ratio and the UI
   label already spells out `σ²_g / (σ²_g + σ²_e)`, but it is not the quantity
-  for ranking cultivar means: use `vg / (vg + ve / r_bar)` with the harmonic
-  replicate count. A decision is needed whether `fitBlupModels()` should also
-  return `h2_entry` and `r_bar`; until then callers must derive them from
-  `varcomp` and the design.
+  for ranking cultivar means: use `h2_entry`. `fitBlupModels()` now returns
+  `h2_entry` and `r_bar` beside `h2`, so the earlier question whether callers
+  must derive them from `varcomp` is closed; on this screen `h2_entry` 0.932035
+  is the value to report, not the plot-basis 0.820504.
 
 ## F-SF-BLUP-CONVERGENCE-2-B — the quoted project_NO3 df range is selection-dependent (2026-12-10)
 
@@ -680,10 +686,12 @@ from.
   ranks (measured: rho 1.0000 without the table term). The change is the
   non-identifiable `(1|table_no)` term: it removes each table's mean from its
   cultivars, and because no cultivar appears on two tables that "batch effect"
-  is the mean of the cultivars themselves. A model decision is needed for
-  nested designs (omit the table term, or treat the table level as fixed and
-  accept that genotype/table effects are one quantity); the current ranking
-  table penalises cultivars by table.
+  is the mean of the cultivars themselves. `SF-BLUP-MODEL-IDENT-01` settled the
+  nested-design question: the shipped model omits `(1|table_no)` when every
+  genotype occurs on one table (`d120147`), so the ranking table no longer
+  penalises cultivars by table. On that identified no-table model vg is 851.013,
+  `h2` 0.820504, `h2_entry` 0.932035 with `r_bar` 3, rho 1.0000 and 20/20
+  top-20 overlap.
 
 ## F-SF-BLUP-SOY325-01 — the soy-325 table has 325 named cultivars; the 326th value is `NA` (2026-12-10)
 
@@ -723,18 +731,23 @@ the real merged soybean screen and replaces the optional probe as the evidence.
   `/opt/R-4.6.1/bin/Rscript scripts/validate_blup_soy325.R`). It loads
   `data/digital-gwas-2025-07-14/project_2025-07-14_b51-91_soy/project_2025-07-14_b51-91_soy_merged_table.rds`,
   collapses plant × time with `collapsePlantsBySelectedTimes()`
-  (mean/auc/peak), fits
-  `mean ~ (1|cultivar) + (1|repeat) + (1|table_no)` with
-  `apply_spatial = FALSE` (X:Y ignored), and writes
+  (mean/auc/peak), fits the pre-fix
+  `mean ~ (1|cultivar) + (1|repeat) + (1|table_no)` model explicitly
+  (`apply_spatial = FALSE`, X:Y ignored), and writes
   `docs/metrics/sf-blup-soy325-2026-12-10.md`.
 - **Проверка.** 2976 merged rows → 984 plant rows; 325 named cultivars
   (`cultivar` has 326 distinct values counting `NA`; the 9 `91:6:1`–`91:8:3`
   wells are empty and drop); 975 model rows; `nrow(genotype_table)` = 325 =
-  named cultivars. Entry-mean H² = 0.909 (plot-basis `fit$h2` = 0.769),
-  reliability mean 0.824, `var(BLUP)/var(BLUE)` = 0.560. Spearman ρ vs BLUE:
-  0.888 all 325, 0.716 on the BLUP top-20, 0.439 on the 26-cultivar union;
-  top-20 overlap 14/20. Runtime 2.20 s. `Rscript tests/testthat.R` exits 0
-  (`FAIL 0 | WARN 4 | SKIP 1 | PASS 443`). Evidence:
+  named cultivars. The script rebuilds the pre-fix aliased fit
+  `mean ~ (1|cultivar) + (1|repeat) + (1|table_no)` explicitly, so it reports
+  entry-mean H² 0.909 (plot-basis `fit$h2` 0.769), reliability mean 0.824,
+  `var(BLUP)/var(BLUE)` 0.560, Spearman ρ vs BLUE 0.888 all 325, 0.716 on the
+  BLUP top-20, 0.439 on the 26-cultivar union and top-20 overlap 14/20 —
+  superseded by `SF-BLUP-MODEL-IDENT-01`, which shows that term is the aliased
+  table share. On the shipped no-table model vg is 851.013, `h2` 0.820504,
+  `h2_entry` 0.932035 with `r_bar` 3, rho 1.0000 and 20/20 top-20 overlap,
+  `var(BLUP)/var(BLUE)` 0.8687. Runtime 2.20 s. `Rscript tests/testthat.R`
+  exits 0 (`FAIL 0 | WARN 4 | SKIP 1 | PASS 443`). Evidence:
   `docs/metrics/sf-blup-soy325-2026-12-10.md`.
 - **Блокер.** None. No marker/pedigree matrix in the merged table, so this is
   design-BLUP, not marker-based GBLUP; `reduceTraitsPCA()` is out of scope for
@@ -742,7 +755,9 @@ the real merged soybean screen and replaces the optional probe as the evidence.
 - **Следствие.** The real screen reproduces the SOTA single-environment workflow
   (entry-mean H², reliability/shrinkage, Spearman BLUP-vs-BLUE rank stability;
   Escamilla et al. 2025, Bernardo 2020, Holland & Piepho 2024) and replaces the
-  mini-fixture-only evidence for `fitBlupModels()`.
+  mini-fixture-only evidence for `fitBlupModels()`. The 0.909/0.560/0.888 lane
+  belongs to the aliased pre-fix model; the shipped identified model
+  (`SF-BLUP-MODEL-IDENT-01`) reports `h2_entry` 0.932035, rho 1.0000 and 20/20.
 
 ## ROADMAP-FIELD-TAXONOMY — every roadmap section uses the board's four fields (2026-12-10)
 
