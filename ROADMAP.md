@@ -3,6 +3,43 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-ROADMAP-FIELD-TAXONOMY-DUP-3-1 — the merged DUP row states the symlink direction backwards (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: roadmap worker.
+
+Orchestrator finding from `F-ROADMAP-FIELD-TAXONOMY-DUP-3`: the merged row
+`F-ROADMAP-FIELD-TAXONOMY-DUP` called
+`docs/metrics/f-roadmap-field-taxonomy-2026-12-10.md` the symlink and
+`f-roadmap-field-taxonomy-2026-12-10.md` its target, so the `f-` path would
+point at itself. `git ls-tree 65647fc docs/metrics/` shows the reverse: the old
+`roadmap-field-taxonomy-2026-12-10.md` is the 120000 symlink and the `f-` path
+is the 100644 blob. Both names resolve, so the link is sound and only the
+sentence is wrong. This row corrects it; the artefact records the commands that
+prove the direction.
+
+- **Правка.** Documentation only: corrected the `Блокер` sentence in
+  `F-ROADMAP-FIELD-TAXONOMY-DUP` so the old path is the symlink and the `f-`
+  path is the real file, and added this row plus
+  `docs/metrics/f-roadmap-field-taxonomy-dup-3-1-2026-12-10.md`. No file,
+  symlink, script, test, config or dependency change.
+- **Проверка.** `/opt/R-4.6.1/bin/Rscript scripts/verify_roadmap_fields.R`
+  exits 0 at 44/44 uniform, each label 44/44;
+  `testthat::test_file('tests/testthat/test-roadmap-fields.R')` passes.
+  Direction: `git ls-tree 65647fc docs/metrics/` gives 100644 blob `33a237d` on
+  the `f-` path and 120000 blob `1f4345d` on the old path; `readlink` on the old
+  path prints `f-roadmap-field-taxonomy-2026-12-10.md`; both names share inode
+  1721323 and md5 `266c5999…`. `grep -n "is a symlink to" ROADMAP.md`
+  returns two lines: the corrected `Блокер` sentence and this `Проверка` line
+  itself. Evidence:
+  `docs/metrics/f-roadmap-field-taxonomy-dup-3-1-2026-12-10.md`.
+- **Блокер.** None. The sentence was the only defect: `git ls-tree 65647fc` and
+  `readlink` resolve both names to the one 100644 blob, and the correction
+  changes no path.
+- **Следствие.** The merged row now names the real file and the alias in the
+  right order, so a reader following it lands on the 100644 blob without a
+  self-referential symlink claim. The DUP-3 row's own wording stays as the
+  historical record of the inversion it found.
+
 ## F-ROADMAP-FIELD-TAXONOMY-DUP-3 — `65647fc` created a second path instead of renaming (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: roadmap worker.
@@ -171,10 +208,10 @@ Redoing the rewrite would push a second artefact for one measurement.
   drift. Guard: `/opt/R-4.6.1/bin/Rscript scripts/verify_roadmap_fields.R`
   exits 0 on `main` and exits 1 on a copy with `Блокер` renamed to `Blocker`.
   Evidence: `docs/metrics/f-roadmap-field-taxonomy-dup-2026-12-10.md`.
-- **Блокер.** None. The merged artefact
-  `docs/metrics/f-roadmap-field-taxonomy-2026-12-10.md` is a symlink to
+- **Блокер.** None. The merged artefact's old path
+  `docs/metrics/roadmap-field-taxonomy-2026-12-10.md` is a symlink to
   `f-roadmap-field-taxonomy-2026-12-10.md` (`65647fc`), so both cited paths
-  resolve to one file.
+  resolve to one file; the `f-` path is the real 100644 blob.
 - **Следствие.** One measurement, one artefact: the 4/27 → 27/27 result lives
   only in the merged file; this row records the duplicate closure and the
   zero-drift check over the 9 later rows, and the new guard stops a future row
