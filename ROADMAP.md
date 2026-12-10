@@ -11,20 +11,25 @@ Ten-item audit recovered from the programme rules (C-HOUSEKEEPING-AUDIT,
 C-WORKTREE-BUDGET, T-DOCS-SLIM, C-MAIN-SYNC). Housekeeping only: no feature.
 
 - **Правка.** Added `docs/INDEX.md` (every doc, ADR and metrics artefact; the
-  six uncited records are marked historical with their sha256) and registered
+  16 records without a direct ROADMAP/test/script citation are marked historical
+  with their sha256) and registered
   `CHORE-STATFARMER-20261210-DEAD-RE-VALIDATOR` for the one module that is never
-  sourced. Local `main` fast-forwarded to `origin/main` `783a0ec`. Nothing was
+  sourced. Local `main` fast-forwarded to `origin/main` `4d5f1b0`. Nothing was
   deleted and no branch was switched. Evidence:
   `docs/metrics/chore-statfarmer-2026-12-10.md`.
 - **Проверка.** Tree clean at start (0 dirty, 0 untracked); 1 worktree at an
-  existing path (budget 8); 45 local branches, every one 0 commits ahead of
-  `origin/main`; no ignored directory above 100 MB (largest `data` 30 MB); 102 R
-  files parse with 0 errors; 77 metrics artefacts, 6 uncited and marked
-  historical; 4 ADRs with all four headings; 99 INDEX links resolve, 0 broken;
+  existing path (budget 8); 3 local branches, all 0 commits ahead of
+  `origin/main`; `origin/feat/soy325-temporal-dr-biology` is ahead 4 (46 files,
+  last commit 2026-11-02) and is named as a blocker in the record; no ignored
+  directory above 100 MB (largest `data` 30 MB); 102 R files parse with 0
+  errors; 78 metrics artefacts, 16 without a direct citation and marked
+  historical; 4 ADRs with all four headings; 100 INDEX links resolve, 0 broken;
   `verify_adr_register.R`, `verify_roadmap_fields.R` and
   `verify_blup_board_claims.R` exit 0.
 - **Блокер.** None for the audit. The dead `random_effects_validator.R` needs a
-  behaviour decision, so it is a separate open row, not a quiet edit.
+  behaviour decision, so it is a separate open row, not a quiet edit. The remote
+  feature branch `origin/feat/soy325-temporal-dr-biology` stays unmerged with no
+  board row; it needs an owner decision (row + rebase, or delete).
 - **Следствие.** The docs index is hand-maintained: a new doc adds its row in
   the same commit. README carries no measured counts (only versions and links),
   so item 8 is not applicable; the repo is not an R package, so there is no
