@@ -3,6 +3,44 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-SF-TRAIT-REDUCTION-SOY325-03 — three PlantEye columns are zero-variance after plant collapse (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: stats worker.
+
+Orchestrator finding from `SF-TRAIT-REDUCTION-SOY325`: the reducer drops
+`lightness_0_0_percent`, `lightness_100_100_percent` and
+`saturation_0_0_percent`, so 62 offered traits become 59 used traits. This row
+measures whether the drop loses information.
+
+- **Правка.** No code change. A one-off probe (quoted in the record) mirrors
+  the reducer's own path — collapse all 62 traits to one row per plant, take
+  the 970 complete cases, compute `sd` per trait — and also reads the same
+  three columns in the raw 2976-row table. The canonical generator
+  `scripts/validate_trait_reduction_soy325.R` re-ran in an isolated root, so no
+  merged artefact was rewritten. Evidence:
+  `docs/metrics/f-sf-trait-reduction-soy325-03-2026-12-10.md`.
+- **Проверка.** `/opt/R-4.6.1/bin/Rscript scripts/validate_trait_reduction_soy325.R`
+  in the isolated root exits 0, prints `n_traits 59 n_plants 984 k90 11
+  cum90 0.9137`, and its JSON reports `n_traits_input 62`, `n_traits 59`,
+  `dropped_zero_var lightness_0_0_percent, lightness_100_100_percent,
+  saturation_0_0_percent`. The probe prints, for each of the three, raw
+  `n=2976 miss=44 uniq=1 sd=0 range=[0,0]` and collapsed `miss=14 uniq=1
+  sd_all=0 sd_cc=0 range=[0,0]`; all 2910 complete-case values are exactly 0.
+  The smallest kept-trait `sd` is 0.0264029, so the cut is a clean zero/nonzero
+  split, and none of the three is a design ID.
+- **Блокер.** None. The three columns are already constant zero in the raw
+  table; the collapse preserves the constant, it does not create it. If a
+  future screen populates them, the reducer will keep them and the count
+  returns to 62.
+- **Следствие.** Dropping the three is lossless on this screen: they carry no
+  information before or after plant collapse, so 62 to 59 is a property of the
+  data, not reducer tuning. Any later report that pins 59 traits must name the
+  soy-325 screen and its aggregation.
+
+Acceptance: closed with a measured artefact; the zero-variance claim is shown
+on both the raw rows and the collapsed complete-case rows, and the canonical
+generator reproduces the 62 → 59 count.
+
 ## SF-TRAIT-REDUCTION-SOY325 — trait reduction validated on the real 325-cultivar soybean screen (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: stats worker.
