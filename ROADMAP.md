@@ -3,6 +3,46 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-SF-BLUP-DEFAULT-LANE-CLAIM-GUARD-01 — the board guard pins the shipped spatial-on lane B, not only lane A (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: documentation worker.
+
+Orchestrator finding from `SF-BLUP-DEFAULT-LANE-CLAIM-GUARD`: the
+`F-SF-BLUP-MODEL-IDENT-01` section quotes lane B (`243.138`, `0.593803`,
+`0.814319`, "app default") as the shipped app default, but
+`scripts/verify_blup_board_claims.R` checked only lane A (`851.013`,
+`0.932035`). A later row could delete lane B or its "app default" label and
+stay green, reopening redteam point (a): a spatial-off lane read as the shipped
+model.
+
+- **Правка.** `scripts/verify_blup_board_claims.R` keeps rules (a)–(d) and
+  adds rule (e): the single model section must quote `243.138`, `0.593803` and
+  `0.814319` and the case-insensitive phrase `app default`, while rule (f)
+  keeps the lane-A quotes `851.013` and `0.932035`. The drift error names each
+  missing token, so the process exits 1. `tests/testthat/test-blup-board-claims.R`
+  adds two negative fixtures (drop `0.814319`; drop `app default`) on a mutated
+  copy of the live board. This row adds the board section and the measured
+  record `docs/metrics/f-sf-blup-default-lane-claim-guard-01-2026-12-10.md`.
+- **Проверка.** `/opt/R-4.6.1/bin/Rscript scripts/verify_blup_board_claims.R`
+  exits 0 with `lane B quotes: 3 of 3` and `lane B app default: present`
+  beside `model quotes: 2 of 2`; the lane-A check still passes. Deleting
+  `0.814319` exits 1 with `missing token(s) in the BLUP model section:
+  0.814319`; deleting `app default` exits 1 with `...: app default`.
+  `/opt/R-4.6.1/bin/Rscript scripts/verify_roadmap_fields.R` reports
+  `sections: 50`, `nonuniform: 0`, and `testthat::test_file()` passes
+  `test-blup-board-claims.R` and `test-roadmap-fields.R`.
+- **Блокер.** None. The guard is a board check only; it does not read the
+  `apply_spatial = TRUE` code default, by design.
+- **Следствие.** The board cannot drop the shipped spatial-on lane B or its
+  "app default" label while lane A still passes, so the redteam (a) misreading
+  cannot reopen silently. The `apply_spatial` code default stays outside this
+  guard and needs a separate source check if that coupling is wanted.
+
+Acceptance: the guard exits 0 on the live board with lane B quoted 3 of 3 and
+`app default` present; removing either lane B or its label exits 1 naming the
+missing token; the negative fixtures pass; the record is
+`docs/metrics/f-sf-blup-default-lane-claim-guard-01-2026-12-10.md`.
+
 ## F-SF-BLUP-MODEL-IDENT-01 — the shipped BLUP model no longer aliases genotype with table (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: documentation worker.
