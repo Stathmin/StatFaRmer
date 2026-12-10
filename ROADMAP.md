@@ -88,6 +88,10 @@ still advertised the term.
   `testthat::test_file("tests/testthat/test-blup-ranking.R")` passes the nested
   fixture (table term absent, `vg`/BLUPs equal to a fit with the column
   deleted), and `scripts/verify_roadmap_fields.R` reports `nonuniform: 0`.
+  Re-verified on `origin/main` `427b0ce` (2026-12-10): both scripts still exit
+  0, `tests/testthat.R` exits 0 (`PASS 520`), and the reconciled SOY325 rows
+  still label the 0.909 lane `superseded`; see
+  `docs/metrics/f-sf-blup-model-ident-row-01-2026-12-10.md`.
 - **Блокер.** None. A fixed `table_no` term was considered and rejected: it is
   rank deficient by construction and identifies only `cultivar + table`.
 - **Следствие.** The shipped BLUP is one identified genotype+batch effect; the
