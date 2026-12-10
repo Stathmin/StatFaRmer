@@ -1,10 +1,10 @@
 # StatFaRmer documentation index
 
 Every document and ADR in `docs/`. Metrics artefacts under `docs/metrics/`
-are listed in the last table with the board row or test that cites them; an
-uncited record is marked `historical` with its sha256 (first 16 hex digits).
-Regenerate by hand when a doc is added or removed: one row per
-file, no orphans. Last audit: `docs/metrics/chore-statfarmer-2026-12-10.md`.
+name the board row, test or script that cites them; a record cited only by
+another document is marked `historical` and carries its sha256 (first 16 hex
+digits). Regenerate by hand when a doc is added or removed: one row per file,
+no orphans. Last audit: `docs/metrics/chore-statfarmer-2026-12-10.md`.
 
 ## Guides, design and task lists
 
@@ -77,10 +77,10 @@ Register: [`docs/adr/README.md`](adr/README.md) — Nygard template, one record 
 | [`f-sf-trait-reduction-soy325-01-2026-12-10.md`](metrics/f-sf-trait-reduction-soy325-01-2026-12-10.md) | ROADMAP |  |
 | [`f-sf-trait-reduction-soy325-02-2026-12-10.md`](metrics/f-sf-trait-reduction-soy325-02-2026-12-10.md) | ROADMAP |  |
 | [`f-sf-trait-reduction-soy325-03-2026-12-10.md`](metrics/f-sf-trait-reduction-soy325-03-2026-12-10.md) | ROADMAP |  |
-| [`f-sf-trait-reduction-soy325-04-2026-12-10.md`](metrics/f-sf-trait-reduction-soy325-04-2026-12-10.md) | docs |  |
+| [`f-sf-trait-reduction-soy325-04-2026-12-10.md`](metrics/f-sf-trait-reduction-soy325-04-2026-12-10.md) | historical | 9f4d19ce920c06b0 |
 | [`f-testthat-exit-code-2026-12-10.md`](metrics/f-testthat-exit-code-2026-12-10.md) | ROADMAP |  |
-| [`f-testthat-exit-code-path-2026-12-10.md`](metrics/f-testthat-exit-code-path-2026-12-10.md) | docs |  |
-| [`f-testthat-exit-code-path-roadmap-2026-12-10.md`](metrics/f-testthat-exit-code-path-roadmap-2026-12-10.md) | docs |  |
+| [`f-testthat-exit-code-path-2026-12-10.md`](metrics/f-testthat-exit-code-path-2026-12-10.md) | historical | d678ddc516ffe4d8 |
+| [`f-testthat-exit-code-path-roadmap-2026-12-10.md`](metrics/f-testthat-exit-code-path-roadmap-2026-12-10.md) | historical | f197190e8a3d1dd7 |
 | [`i2-full-2026-12-08.md`](metrics/i2-full-2026-12-08.md) | ROADMAP |  |
 | [`i2-run-id-2026-12-08.md`](metrics/i2-run-id-2026-12-08.md) | ROADMAP |  |
 | [`roadmap-2026-12-08.md`](metrics/roadmap-2026-12-08.md) | ROADMAP |  |
@@ -101,23 +101,23 @@ Register: [`docs/adr/README.md`](adr/README.md) — Nygard template, one record 
 | [`s3-qc-2026-12-08.md`](metrics/s3-qc-2026-12-08.md) | ROADMAP |  |
 | [`s4-manifest-2026-12-08.md`](metrics/s4-manifest-2026-12-08.md) | ROADMAP |  |
 | [`sf-adr-backfill-2026-12-09.md`](metrics/sf-adr-backfill-2026-12-09.md) | ROADMAP |  |
-| [`sf-blup-board-claim-guard-2026-12-10.md`](metrics/sf-blup-board-claim-guard-2026-12-10.md) | docs |  |
+| [`sf-blup-board-claim-guard-2026-12-10.md`](metrics/sf-blup-board-claim-guard-2026-12-10.md) | historical | 122d4aace4f07a07 |
 | [`sf-blup-convergence-2026-12-10.md`](metrics/sf-blup-convergence-2026-12-10.md) | ROADMAP |  |
-| [`sf-blup-default-lane-claim-guard-2026-12-10.md`](metrics/sf-blup-default-lane-claim-guard-2026-12-10.md) | docs |  |
+| [`sf-blup-default-lane-claim-guard-2026-12-10.md`](metrics/sf-blup-default-lane-claim-guard-2026-12-10.md) | historical | ec1c43fc3c98d282 |
 | [`sf-blup-dr-roadmap-2026-12-09.md`](metrics/sf-blup-dr-roadmap-2026-12-09.md) | ROADMAP |  |
-| [`sf-blup-dr-row-stale-2026-12-10.md`](metrics/sf-blup-dr-row-stale-2026-12-10.md) | docs |  |
+| [`sf-blup-dr-row-stale-2026-12-10.md`](metrics/sf-blup-dr-row-stale-2026-12-10.md) | historical | 1161df7df6a9cd13 |
 | [`sf-blup-model-ident-2026-12-10.md`](metrics/sf-blup-model-ident-2026-12-10.md) | scripts |  |
-| [`sf-blup-model-ident-row-2026-12-10.md`](metrics/sf-blup-model-ident-row-2026-12-10.md) | docs |  |
+| [`sf-blup-model-ident-row-2026-12-10.md`](metrics/sf-blup-model-ident-row-2026-12-10.md) | historical | 1143aa843336d108 |
 | [`sf-blup-soy325-2026-12-10.md`](metrics/sf-blup-soy325-2026-12-10.md) | ROADMAP + scripts |  |
 | [`sf-digital-move-2026-12-08.md`](metrics/sf-digital-move-2026-12-08.md) | ROADMAP |  |
 | [`sf-trait-reduction-soy325-2026-12-10.md`](metrics/sf-trait-reduction-soy325-2026-12-10.md) | ROADMAP + tests + scripts |  |
-| [`signal-2026-12-08-s1-locale.json`](metrics/signal-2026-12-08-s1-locale.json) | docs |  |
-| [`signal-2026-12-08-s2-estimability.json`](metrics/signal-2026-12-08-s2-estimability.json) | docs |  |
-| [`signal-2026-12-09-dossier-locus.json`](metrics/signal-2026-12-09-dossier-locus.json) | docs |  |
-| [`signal-2026-12-09-evidence-identity.json`](metrics/signal-2026-12-09-evidence-identity.json) | docs |  |
-| [`signal-2026-12-09-i2-evidence.json`](metrics/signal-2026-12-09-i2-evidence.json) | docs |  |
-| [`signal-2026-12-09-marker-locus.json`](metrics/signal-2026-12-09-marker-locus.json) | docs |  |
-| [`signal-2026-12-09-marker-panel.json`](metrics/signal-2026-12-09-marker-panel.json) | docs |  |
-| [`signal-2026-12-09-row-run-id.json`](metrics/signal-2026-12-09-row-run-id.json) | docs |  |
-| [`signal-2026-12-09-s4-locale.json`](metrics/signal-2026-12-09-s4-locale.json) | docs |  |
+| [`signal-2026-12-08-s1-locale.json`](metrics/signal-2026-12-08-s1-locale.json) | historical | d354f7a65786bab3 |
+| [`signal-2026-12-08-s2-estimability.json`](metrics/signal-2026-12-08-s2-estimability.json) | historical | 866de1224c9bcbb3 |
+| [`signal-2026-12-09-dossier-locus.json`](metrics/signal-2026-12-09-dossier-locus.json) | historical | d9cf342514bd10c9 |
+| [`signal-2026-12-09-evidence-identity.json`](metrics/signal-2026-12-09-evidence-identity.json) | historical | 72cba70afbb8f424 |
+| [`signal-2026-12-09-i2-evidence.json`](metrics/signal-2026-12-09-i2-evidence.json) | historical | aef2b1702842c01f |
+| [`signal-2026-12-09-marker-locus.json`](metrics/signal-2026-12-09-marker-locus.json) | historical | 4b80e8625b5f1692 |
+| [`signal-2026-12-09-marker-panel.json`](metrics/signal-2026-12-09-marker-panel.json) | historical | 4f7ea5c60f3f252c |
+| [`signal-2026-12-09-row-run-id.json`](metrics/signal-2026-12-09-row-run-id.json) | historical | 2d147d1b92c92ca7 |
+| [`signal-2026-12-09-s4-locale.json`](metrics/signal-2026-12-09-s4-locale.json) | historical | 14f6073a9a634848 |
 | [`testthat-exit-code-2026-12-10.md`](metrics/testthat-exit-code-2026-12-10.md) | ROADMAP |  |
