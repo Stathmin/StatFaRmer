@@ -13,7 +13,10 @@
 
 **Finding closure:** the `F-SF-BLUP-MODEL-IDENT-01` record for this finding is
 `docs/metrics/f-sf-blup-model-ident-01-2026-12-10.md`; this file remains the
-`SF-BLUP-MODEL-IDENT` task record.
+`SF-BLUP-MODEL-IDENT` task record. Reading note: the 851.013 component here is
+the combined cultivar+table/batch quantity (the old 618.781 + 240.454 with the
+table share relabelled), not an identified genetic variance; the H² from it is a
+design H². The spatial-on lane is 243.138 and `h2_entry` 0.814319.
 
 ## Decision
 
@@ -56,8 +59,8 @@ is the same model written in a more expensive way:
    the table share (the same answer as dropping, with more parameters) or fall
    back to the ridge split. Dropping is the identified parameterisation.
 
-Dropping the term gives one identified genotype effect, an identified residual,
-and a single variance ratio. That is why it is the shipped decision.
+Dropping the term gives one identified genotype+batch effect, an identified
+residual, and a single variance ratio. That is why it is the shipped decision.
 
 ## Measurement
 
@@ -115,16 +118,16 @@ within-table rho moves beyond tolerance.
 | `var(BLUP)/var(BLUE)` | 0.560 | **0.8687** |
 | within-table rho (41 tables) | 1.0000 (41/41) | **1.0000 (41/41)** |
 
-The entry-mean H² is recomputed from the identified variance:
+The entry-mean H² is recomputed from the combined cultivar+batch variance:
 
 ```text
 H2 = 851.013 / (851.013 + 186.170 / 3) = 0.932035
 ```
 
 `var(BLUP)/var(BLUE) = 0.8687` is now the uniform BLUP shrinkage of a single
-identified genotype effect (mean reliability 0.9313, constant because every
-cultivar has 3 plants), not the 0.560 artefact of splitting that effect across
-two non-identifiable terms. `fit$h2 = 0.8205` is the plot-basis ratio of the
+identified genotype+batch effect (mean reliability 0.9313, constant because
+every cultivar has 3 plants), not the 0.560 artefact of splitting that effect
+across two non-identifiable terms. `fit$h2 = 0.8205` is the plot-basis ratio of the
 same fit; both bases are reported (see below).
 
 ## Code change

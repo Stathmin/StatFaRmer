@@ -27,30 +27,42 @@ still advertised the term.
   notes (`docs/statfarmer-dr-and-blups-design.md`,
   `docs/statfarmer-dr-blups-handoff.md`) gain a stale-model note beside the
   pre-fix formula, and the older `SF-BLUP-MODEL-IDENT` artefact cross-references
-  this F-row record so the two are not read as duplicates.
+  this F-row record and names the component as cultivar+batch, so the two are
+  not read as duplicates and 851.013 is not read as genetic variance. The check
+  script now measures both lanes: `apply_spatial = FALSE` (the SF-row design
+  comparison) and `apply_spatial = TRUE` (the BLUP tab default, line 65).
 - **Проверка.** `/opt/R-4.6.1/bin/Rscript scripts/verify_blup_edge_shrinkage_soy325.R`
   reproduces the pre-fix defects: fixed design 365 columns / rank 325 /
   deficiency 40, vg 618.781 + vt 240.454 (sum 859.236) vs no-table vg 851.013
   (0.97%), rho 0.888, 14/20 overlap, `var(BLUP)/var(BLUE)` 0.560,
   `cor(BLUP − BLUE, table ranef)` −0.9866, within-table rho 1.0000 in 41/41.
   `/opt/R-4.6.1/bin/Rscript scripts/verify_blup_model_ident_soy325.R` passes
-  `stopifnot()` on the shipped model: formula
-  `mean ~ (1|cultivar) + (1|repeat)`, vg 851.013, rho 1.0000, 20/20,
-  `var(BLUP)/var(BLUE)` 0.8687, within-table rho 1.0000 in 41/41.
+  `stopifnot()` on both identified-term lanes. Spatial off (lane A): formula
+  `mean ~ (1|cultivar) + (1|repeat)`, cultivar+batch 851.013, repeat 2.991,
+  residual 186.170, `h2` 0.820504, `h2_entry` 0.932035, rho 1.0000, 20/20,
+  `var(BLUP)/var(BLUE)` 0.8687, within-table rho 1.0000 in 41/41. Spatial on,
+  the app default (lane B): `mean_spat_resid ~ (1|cultivar) + (1|repeat)`,
+  cultivar+batch 243.138, repeat 0.544, residual 166.321, `h2` 0.593803,
+  `h2_entry` 0.814319. Both lanes omit `(1|table_no)`; the plot-basis `h2` is
+  now pinned in each lane.
   `testthat::test_file("tests/testthat/test-blup-ranking.R")` passes the nested
   fixture (table term absent, `vg`/BLUPs equal to a fit with the column
   deleted), and `scripts/verify_roadmap_fields.R` reports `nonuniform: 0`.
 - **Блокер.** None. A fixed `table_no` term was considered and rejected: it is
   rank deficient by construction and identifies only `cultivar + table`.
-- **Следствие.** The shipped BLUP is one identified genotype effect; the ridge
-  split, the 0.888 rank correlation and the 14/20 top-20 overlap are no longer
-  what the app reports. The design notes keep their historical formula but now
-  name the shipped rule; the shipped contract is the code, the
-  `meta$table_re_note` and the two check scripts.
+- **Следствие.** The shipped BLUP is one identified genotype+batch effect; the
+  ridge split, the 0.888 rank correlation and the 14/20 top-20 overlap are no
+  longer what the app reports. The 851.013 (spatial off) and 243.138 (spatial
+  on) components still contain the aliased table share: dropping the term
+  removes the arbitrary split and the table-induced reordering, not the
+  confounding, and the H² values are design H², not genetic. The design notes
+  keep their historical formula but now name the shipped rule.
 
-Acceptance: the pre-fix defects and the shipped-model numbers reproduce from
-the named commands; the shipped "About" text matches the conditional table
-term; the record is `docs/metrics/f-sf-blup-model-ident-01-2026-12-10.md`.
+Acceptance: the pre-fix defects and the identified-term numbers reproduce from
+the named commands on both lanes (spatial off and the app-default spatial on);
+the record names the component as cultivar+batch, not genetic; the shipped
+"About" text matches the conditional table term; the record is
+`docs/metrics/f-sf-blup-model-ident-01-2026-12-10.md`.
 
 ## F-SF-BLUP-DR-ROW-STALE-1 — the "28 sections" acceptance is base-relative, measured on three trees (2026-12-10)
 
