@@ -120,30 +120,39 @@ board and records what each drift does.
 
 - **Правка.** No code change: `scripts/verify_blup_board_claims.R`,
   `tests/testthat/test-blup-board-claims.R` and the `tests/testthat.R` wiring
-  are already at `origin/main` `6eaae32` (`a02fb09`, `4ded0fd`). This row adds
-  the board section and the measured record
-  `docs/metrics/f-sf-blup-board-claim-guard-01-2026-12-10.md`.
+  are already on the board (`a02fb09`, `4ded0fd`), and `db01903` narrowed the
+  guard to exclude `SF-BLUP-MODEL-IDENT-ROW-*` headings. This row adds the
+  board section and reworks the record
+  `docs/metrics/f-sf-blup-board-claim-guard-01-2026-12-10.md`: the earlier
+  `/tmp` probe table targeted the first `SF-BLUP-MODEL-IDENT` heading, which
+  is now the `-ROW-02` section the guard ignores, so the negative evidence is
+  the committed test file instead.
 - **Проверка.** `/opt/R-4.6.1/bin/Rscript scripts/verify_blup_board_claims.R`
   exits 0 on the live board and prints `blup model sections: 1`, `model
   decision lines: 0`, `stale 0.909 sections: 0`, `model quotes: 2 of 2`,
-  `lane B quotes: 3 of 3`, `lane B app default: present`. A probe runs each
-  drift on a mutated copy: missing model heading, a reopened decision line, an
-  unlabelled 0.909 section and a model section without 851.013 each print
-  their drift count and exit 1, and the two lane-B drifts (dropped 0.814319,
-  dropped `app default`) also exit 1. `Rscript
+  `lane B quotes: 3 of 3`, `lane B app default: present`; the single counted
+  section is `F-SF-BLUP-MODEL-IDENT-01` at `ROADMAP.md:349`. `Rscript
   tests/testthat/test-blup-board-claims.R` exits 0 with seven cases and 24
-  assertions; `grep -c verify_blup_board_claims tests/testthat.R` is 1, so the
-  guard runs before `test_dir()`.
-- **Блокер.** None. The guard is a board check: it reads only `ROADMAP.md` and
-  cannot see a source change, by design; that limit is recorded separately in
-  `F-SF-BLUP-DEFAULT-LANE-CLAIM-GUARD-01-LIMIT`.
-- **Следствие.** A later row that re-quotes the superseded H2 or reopens the
-  model decision now fails the gate with a named token instead of relying on
-  the prose. The full gate was last measured at FAIL 0 / PASS 510 on the guard
-  branch; this row re-runs only the guard and its test file.
+  assertions: one positive case, then six drift fixtures that each target
+  `SF-BLUP-MODEL-IDENT-01` explicitly and assert `res$status == 1L` (missing
+  heading, reopened decision line, unlabelled 0.909, missing 851.013, missing
+  0.814319, missing `app default`). `grep -c verify_blup_board_claims
+  tests/testthat.R` is 1, so the guard runs before `test_dir()`.
+- **Блокер.** None. Two recorded limits: the guard reads only `ROADMAP.md`, so
+  a flipped `apply_spatial` default stays green
+  (`F-SF-BLUP-DEFAULT-LANE-CLAIM-GUARD-01-LIMIT`); and the `-ROW-*` exclusion
+  means a reconciliation section can quote a wrong model number, accepted as
+  deliberate because such rows must quote historical numbers while the single
+  definition section stays pinned.
+- **Следствие.** A later row that re-quotes the superseded H2, reopens the
+  model decision or drops a lane-B quote from the definition section now fails
+  the gate with a named token instead of relying on the prose. The full gate
+  was last measured at FAIL 0 / PASS 510 on the guard branch; this row re-runs
+  only the guard and its test file.
 
-Acceptance: the guard exits 0 on the live board with `model quotes: 2 of 2`,
-each of the four named drifts exits 1, the test file exits 0, and the record is
+Acceptance: the guard exits 0 on the live board with `model quotes: 2 of 2`
+and `lane B quotes: 3 of 3`; the committed test file asserts exit 1 for all
+six drift fixtures, including the four named by the finding; the record is
 `docs/metrics/f-sf-blup-board-claim-guard-01-2026-12-10.md`.
 ## F-SF-BLUP-DEFAULT-LANE-CLAIM-GUARD-01-LIMIT — the guard does not check the `apply_spatial = TRUE` code default (2026-12-10)
 
