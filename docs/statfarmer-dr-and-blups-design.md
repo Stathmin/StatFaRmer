@@ -102,6 +102,13 @@ Default single-environment form (illustrative):
 y ~ treatment + (1|genotype) + (1|repeat) + (1|table_no)
 ```
 
+> **Model note (SF-BLUP-MODEL-IDENT / F-SF-BLUP-MODEL-IDENT-01, 2026-12-10):**
+> this is the original design form. The shipped `fitBlupModels()` keeps
+> `(1|table_no)` only when genotype and table are crossed; when every genotype
+> occurs on one table level the term is aliased with genotype and is omitted.
+> The identified-model numbers are in
+> `docs/metrics/f-sf-blup-model-ident-01-2026-12-10.md`.
+
 Notes:
 - Drop `treatment` if <2 levels.
 - **`table_no` / T = run block**, not spatial field trend.

@@ -23,7 +23,11 @@ still advertised the term.
   crossed (mini fixture, `project_NO3`). This row adds the board section, the
   measured record `docs/metrics/f-sf-blup-model-ident-01-2026-12-10.md`, and
   corrects the BLUP "About" tab, which still printed the unconditional
-  `+ (1|table_no)` model; it now states the crossed/nested rule.
+  `+ (1|table_no)` model; it now states the crossed/nested rule. The two design
+  notes (`docs/statfarmer-dr-and-blups-design.md`,
+  `docs/statfarmer-dr-blups-handoff.md`) gain a stale-model note beside the
+  pre-fix formula, and the older `SF-BLUP-MODEL-IDENT` artefact cross-references
+  this F-row record so the two are not read as duplicates.
 - **Проверка.** `/opt/R-4.6.1/bin/Rscript scripts/verify_blup_edge_shrinkage_soy325.R`
   reproduces the pre-fix defects: fixed design 365 columns / rank 325 /
   deficiency 40, vg 618.781 + vt 240.454 (sum 859.236) vs no-table vg 851.013
@@ -40,10 +44,8 @@ still advertised the term.
   rank deficient by construction and identifies only `cultivar + table`.
 - **Следствие.** The shipped BLUP is one identified genotype effect; the ridge
   split, the 0.888 rank correlation and the 14/20 top-20 overlap are no longer
-  what the app reports. The older design notes
-  (`docs/statfarmer-dr-and-blups-design.md`,
-  `docs/statfarmer-dr-blups-handoff.md`) still show the pre-fix formula and are
-  left as historical design text; the shipped contract is the code, the
+  what the app reports. The design notes keep their historical formula but now
+  name the shipped rule; the shipped contract is the code, the
   `meta$table_re_note` and the two check scripts.
 
 Acceptance: the pre-fix defects and the shipped-model numbers reproduce from
