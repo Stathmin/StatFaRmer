@@ -26,8 +26,9 @@ C-WORKTREE-BUDGET, T-DOCS-SLIM, C-MAIN-SYNC). Housekeeping only: no feature.
   historical; 4 ADRs with all four headings; 100 INDEX links resolve, 0 broken;
   `verify_adr_register.R`, `verify_roadmap_fields.R` and
   `verify_blup_board_claims.R` exit 0.
-- **Блокер.** None for the audit. The dead `random_effects_validator.R` needs a
-  behaviour decision, so it is a separate open row, not a quiet edit. The remote
+- **Блокер.** None for the audit. `random_effects_validator.R` was unwired; it is
+  sourced now and the decision is closed in
+  `CHORE-STATFARMER-20261210-DEAD-RE-VALIDATOR` below. The remote
   feature branch `origin/feat/soy325-temporal-dr-biology` stays unmerged with no
   board row; it needs an owner decision (row + rebase, or delete).
 - **Следствие.** The docs index is hand-maintained: a new doc adds its row in
