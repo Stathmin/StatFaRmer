@@ -3,6 +3,48 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-ROADMAP-FIELD-TAXONOMY-DUP-3 — `65647fc` created a second path instead of renaming (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: roadmap worker.
+
+Orchestrator finding from `F-ROADMAP-FIELD-TAXONOMY-DUP`: `git show --summary`
+on `65647fc` reports `create mode 100644
+docs/metrics/f-roadmap-field-taxonomy-2026-12-10.md` plus `mode change 100644
+=> 120000 docs/metrics/roadmap-field-taxonomy-2026-12-10.md`, not a rename. The
+old path was not deleted; it was retyped to a symlink, so git had no deletion
+to pair with the new file and counted all 146 artefact lines as additions. One
+measurement now sits behind two names, which is what makes the duplicate row
+look like distinct work. The symlink is kept because the merged ROADMAP row
+cites the old path, so deleting it would break that reference; the artefact
+records both paths resolving to one file.
+
+- **Правка.** Documentation only: this row plus
+  `docs/metrics/f-roadmap-field-taxonomy-dup-3-2026-12-10.md`. No file, symlink,
+  script, test, config or dependency change; the artefact tree is untouched.
+- **Проверка.** `/opt/R-4.6.1/bin/Rscript scripts/verify_roadmap_fields.R`
+  exits 0 at 43/43 uniform, each label 43/43;
+  `testthat::test_file('tests/testthat/test-roadmap-fields.R')` passes. Git:
+  `git show --numstat --format='' 65647fc` gives 146/0 on the new path and 1/146
+  on the old one, `git show --summary 65647fc` gives create + mode change, and
+  `git diff --name-status 65647fc^ 65647fc` gives `A` + `T`, unchanged under
+  `-M`. The blob is one object: `65647fc^:docs/metrics/roadmap-field-taxonomy-2026-12-10.md`
+  and `65647fc:docs/metrics/f-roadmap-field-taxonomy-2026-12-10.md` are both
+  `33a237d`, 146 lines, 0 differing lines. `readlink` gives
+  `f-roadmap-field-taxonomy-2026-12-10.md`; both names share inode 1721323 and
+  md5 `266c5999…`. `docs/metrics`: 52 paths, 51 distinct contents, 1 content
+  behind 2 names. Evidence:
+  `docs/metrics/f-roadmap-field-taxonomy-dup-3-2026-12-10.md`.
+- **Блокер.** None for the documentation property. The merged DUP row states the
+  direction backwards ("the merged artefact `f-roadmap-field-taxonomy-…` is a
+  symlink to `f-roadmap-field-taxonomy-…`"); the artefact records the inversion
+  and does not rewrite the merged row, because merged rows are historical
+  records and both references still resolve.
+- **Следствие.** The 146 lines were never re-authored: `git show` inflates the
+  path rename to a 146-line copy, so the DUP row's "one measurement, one
+  artefact" claim needs `readlink` or a blob comparison to verify. The duplicate
+  family now has 7 ROADMAP rows and 8 artefact names behind 7 files; the guard
+  still holds at 43/43.
+
 ## F-ROADMAP-FIELD-TAXONOMY-DUP-1-GUARD — the field guard works but nothing calls it (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: roadmap worker.
