@@ -3,6 +3,33 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-ROADMAP-FIELD-TAXONOMY-DUP-1 — the re-dispatch is measured; the merged taxonomy holds (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: roadmap worker.
+
+Orchestrator finding from `F-ROADMAP-FIELD-TAXONOMY-DUP`: the architect
+deleted that task as a duplicate of the merged `F-ROADMAP-FIELD-TAXONOMY`
+(`646a54b`, merge `74224ea`), yet the queue dispatched it and then queued this
+follow-up from its review. This run measures the merged property again
+instead of repeating the rewrite.
+
+- **Правка.** No rewrite and no script change. `scripts/verify_roadmap_fields.R`
+  is already merged (`8fb0feb`); this row only records the re-dispatch and its
+  measurement, so one measurement keeps one artefact.
+- **Проверка.** `/opt/R-4.6.1/bin/Rscript scripts/verify_roadmap_fields.R`
+  exits 0 on `origin/main` `991e885` with 38 sections, 38 uniform, each of
+  Правка/Проверка/Блокер/Следствие 38; `984a2f0` gives 27 sections, 4 uniform,
+  23 non-uniform; `646a54b` 28/28; `6339394` 37/37. From `646a54b` to
+  `6339394` the 9 later rows add 36 board-label bullets, remove 0 and drop 0
+  sections. Evidence:
+  `docs/metrics/f-roadmap-field-taxonomy-dup-1-2026-12-10.md`.
+- **Блокер.** None for the documentation property. The guard is manual: no
+  check script or package test calls it, and the queue keeps dispatching the
+  retired duplicate; both are recorded as findings, not fixed here.
+- **Следствие.** The merged taxonomy still holds at 37/37 on `6339394` and
+  38/38 after the DUP row merged; this row is the only addition. The
+  re-dispatch cost a worker run, not a second rewrite.
+
 ## F-ROADMAP-FIELD-TAXONOMY-DUP — the queue's second field-taxonomy task is the merged one (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: roadmap worker.
