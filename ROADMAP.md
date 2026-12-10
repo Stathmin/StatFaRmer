@@ -39,34 +39,50 @@ Acceptance: each of the ten items has a state (fixed / task / not applicable)
 with one line of evidence in `docs/metrics/chore-statfarmer-2026-12-10.md`; the
 tree is clean; the worktree gate is green; targeted checks pass.
 
-## CHORE-STATFARMER-20261210-DEAD-RE-VALIDATOR — the blocking-validation module is never sourced (2026-12-10)
+## CHORE-STATFARMER-20261210-DEAD-RE-VALIDATOR — the blocking-validation module was never sourced (2026-12-10)
 
-**Status: open.** Owner: stats worker.
+**Status: done (2026-12-10).** Owner: stats worker.
 
 Found by the weekly chore: `shiny/common/random_effects_validator.R` defines
 `buildValidatedRandomEffects()`, and `shiny/common/model_resolver.R` calls it
 behind `exists(..., mode = "function")`. Nothing ever sources the file, so the
-guard is always false and the direct `(1|blocking)` fallback runs;
-`internal/statfarmer-feature-seams.md` still describes the validation as active.
+guard was always false and the direct `(1|blocking)` fallback ran;
+`internal/statfarmer-feature-seams.md` described the validation as active.
 
-- **Правка.** Not made in the chore branch: wiring the module changes model
-  selection (blocking factors with fewer than 3 levels would be dropped and
-  `lmer` disabled), and deleting it removes a documented seam. The chore records
-  the finding and leaves the decision to a stats row.
-- **Проверка.** `grep -rn 'random_effects_validator' shiny` returns only the
-  file itself; no `source()` or `src()` names it, and
-  `grep -rn 'buildValidatedRandomEffects' .` returns `model_resolver.R:114-115`
-  plus the internal doc. `parse()` of both files is clean, so the code is valid
-  but unreachable.
-- **Блокер.** Choose one: (a) add `src('random_effects_validator.R')` to
-  `shiny/common/stats.R` and cover the changed model selection with a test, or
-  (b) delete the module and the `exists()` branch, then update
-  `internal/statfarmer-feature-seams.md`.
-- **Следствие.** The app has been fitting without blocking validation; the
-  documented behaviour and the shipped behaviour differ until this row closes.
+- **Правка.** Chose option (a) and wired it: `shiny/common/stats.R` now calls
+  `src('random_effects_validator.R')` immediately before `model_resolver.R`, so
+  `buildValidatedRandomEffects()` exists when the resolver runs. Added
+  `tests/testthat/test-random-effects-validator.R` covering every drop reason
+  (fewer than 3 levels, 50%+ tiny levels, 95%+ single level, `unit` excluded)
+  and the resolver branch: auto mode drops an unsupported term and does not
+  return `lmer`; `force_method = "lmer"` still fits a random intercept. The
+  choice follows the 2026 agricultural LMM standard for random design factors
+  (Chaka, Njuho, Piepho & Malela-Majika, *J. Agric. Sci.* 164:e28,
+  doi:10.1017/S0021859626100653) under the parsimonious random-effects rule
+  (Bates et al., arXiv:1506.04967) that unsupported terms must be removed
+  rather than fitted singular. Evidence:
+  `docs/metrics/sf-re-validator-decide-2026-12-10.md`.
+- **Проверка.** `grep -rn "random_effects_validator" shiny` now prints
+  `shiny/common/stats.R:20: src('anova.R'); ... src('random_effects_validator.R');
+  src('model_resolver.R')`. The targeted file reports
+  `FAIL 0 | WARN 0 | SKIP 0 | PASS 18`; the full gate
+  `/opt/R-4.6.1/bin/Rscript tests/testthat.R` exits 0 with
+  `FAIL 0 | WARN 1 | SKIP 0 | PASS 549` (531 before the row). Auto mode on an
+  invalid 11-level blocking factor returns an `aov`/`lm` fit, not `lmer`; the
+  forced path returns `lmer` with the synthetic `.batch` term in
+  `getME(model, "flist")`.
+- **Блокер.** None. `broom`, `car`, `carData`, `pbkrtest`, `quantreg`,
+  `lubridate` and `tidyverse` were installed into the pinned R library because
+  the already-shipped `model_resolver.R` loads them and the gate otherwise
+  cannot source the file.
+- **Следствие.** The app now applies the support screen before choosing a
+  random intercept: an unsupported blocking factor is dropped, and auto mode
+  falls back to `aov` instead of fitting `lmer`. Deleting the module was
+  rejected because it would keep the unconditional `(1|blocking)` fit and
+  remove a documented seam.
 
-Acceptance: one of the two options is implemented with a targeted test, or the
-module is deleted and no doc still claims it is active.
+Acceptance: option (a) is implemented with a targeted test; the module is
+sourced and both the drop and disable cases are asserted.
 
 ## F-SF-BLUP-MODEL-IDENT-ROW-02 — the `h2_entry`/`r_bar` API question is closed independently of the table term (2026-12-10)
 

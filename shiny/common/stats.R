@@ -17,7 +17,7 @@ library(lme4)
 try({
   if (requireNamespace('here', quietly = TRUE)) {
     src <- function(f) if (file.exists(here::here('shiny','common', f))) source(here::here('shiny','common', f))
-    src('anova.R'); src('spline.R'); src('tukey.R'); src('assumptions.R'); src('model_resolver.R')
+    src('anova.R'); src('spline.R'); src('tukey.R'); src('assumptions.R'); src('random_effects_validator.R'); src('model_resolver.R')
   }
 }, silent = TRUE)
 
