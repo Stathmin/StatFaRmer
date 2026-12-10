@@ -38,8 +38,9 @@ $ git show origin/main:scripts/verify_blup_model_ident_soy325.R | grep -nE 'spat
 174:stopifnot(abs(fit_sp$h2_entry - 0.814319) < 5e-4)
 ```
 
-Both lanes drop `(1|table_no)` (`stopifnot(!("table_no" %in% varcomp$grp))`,
-lines 129 and 170), so the only difference between them is the spatial stage.
+Both lanes drop `(1|table_no)` (`stopifnot(!("table_no" %in% varcomp$grp))` at
+line 129 and `... %in% vcs$grp` at line 170), so the only difference between
+them is the spatial stage.
 Commit `68e82f6` (`docs(blup): answer redteam — measure the default spatial lane
 and stop billing batch as genetic`) is an ancestor of `origin/main` and is the
 change the finding describes.
@@ -53,12 +54,37 @@ lane A `h2_entry`. Re-run on this tree:
 $ TMPDIR=/tmp/opencode/rtmp /opt/R-4.6.1/bin/Rscript scripts/verify_blup_model_ident_soy325.R
 == lane A: apply_spatial = FALSE ==
 formula: mean ~ (1|cultivar) + (1|repeat)
- cultivar 851.013210   repeat 2.990904   Residual 186.170197
-h2 plot basis: 0.820504   h2 entry mean: 0.932035
+geno_nested_in_table: TRUE  include_table_re: FALSE
+table_re_note: Omitting (1|table_no): every cultivar occurs on exactly one table_no level, so a table effect is aliased with genotype (not identifiable).
+model rows: 975  genotypes: 325  tables: 41
+
+== variance components ==
+      grp       vcov
+ cultivar 851.013210
+   repeat   2.990904
+ Residual 186.170197
+
+== heritability ==
+r_bar: 3.000000
+h2 plot basis: 0.820504
+h2 entry mean: 0.932035
+
+== BLUP vs BLUE ==
+rho all 325: 1.0000
+top-20 overlap: 20 / 20
+var(BLUP)/var(BLUE): 0.8687
+within-table rho: mean 1.0000  min 1.0000  over 41 tables
+
 == lane B: apply_spatial = TRUE (shipped app default) ==
 formula: mean_spat_resid ~ (1|cultivar) + (1|repeat)
- cultivar 243.1379984   repeat 0.5440032   Residual 166.3213574
-h2 plot basis: 0.593803   h2 entry mean: 0.814319
+spatial_applied: TRUE  include_table_re: FALSE
+      grp        vcov
+ cultivar 243.1379984
+   repeat   0.5440032
+ Residual 166.3213574
+h2 plot basis: 0.593803
+h2 entry mean: 0.814319
+
 ALL CHECKS PASSED
 ```
 
