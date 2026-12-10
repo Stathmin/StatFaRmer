@@ -3,7 +3,7 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
-## F-SF-TRAIT-REDUCTION-SOY325-01 — dense PCA needs 11 PCs for 90% variance; sparse l0 names 5/6/5 traits (2026-12-10)
+## SF-TRAIT-REDUCTION-SOY325 — trait reduction validated on the real 325-cultivar soybean screen (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: stats worker.
 
