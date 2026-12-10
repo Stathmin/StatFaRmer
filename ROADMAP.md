@@ -3,6 +3,53 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-SF-BLUP-MODEL-IDENT-01 — the shipped BLUP model no longer aliases genotype with table (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: documentation worker.
+
+Orchestrator finding from `SF-BLUP-MODEL-IDENT`: every cultivar sits on exactly
+one table on the soy-325 screen, so the table main effect is aliased with
+genotype (fixed design `~ cultivar + table` is rank deficient by 40 = tables −
+1). The 618.8/240.5 variance split is a ridge artefact (sum 859.236 vs no-table
+851.013, 0.97%), `cor(BLUP − BLUE, table ranef) = −0.9866`, and the table term
+reorders cultivars across tables (14/20 top-20 overlap, rho 0.888). This row
+records the fix, the measurement and the remaining shipped description that
+still advertised the term.
+
+- **Правка.** The model fix landed in `d120147`: `fitBlupModels()` detects that
+  every genotype occurs on one table level, sets
+  `meta$geno_nested_in_table = TRUE`, omits `(1|table_no)` and explains it in
+  `meta$table_re_note`; the term is still kept when genotype and table are
+  crossed (mini fixture, `project_NO3`). This row adds the board section, the
+  measured record `docs/metrics/f-sf-blup-model-ident-01-2026-12-10.md`, and
+  corrects the BLUP "About" tab, which still printed the unconditional
+  `+ (1|table_no)` model; it now states the crossed/nested rule.
+- **Проверка.** `/opt/R-4.6.1/bin/Rscript scripts/verify_blup_edge_shrinkage_soy325.R`
+  reproduces the pre-fix defects: fixed design 365 columns / rank 325 /
+  deficiency 40, vg 618.781 + vt 240.454 (sum 859.236) vs no-table vg 851.013
+  (0.97%), rho 0.888, 14/20 overlap, `var(BLUP)/var(BLUE)` 0.560,
+  `cor(BLUP − BLUE, table ranef)` −0.9866, within-table rho 1.0000 in 41/41.
+  `/opt/R-4.6.1/bin/Rscript scripts/verify_blup_model_ident_soy325.R` passes
+  `stopifnot()` on the shipped model: formula
+  `mean ~ (1|cultivar) + (1|repeat)`, vg 851.013, rho 1.0000, 20/20,
+  `var(BLUP)/var(BLUE)` 0.8687, within-table rho 1.0000 in 41/41.
+  `testthat::test_file("tests/testthat/test-blup-ranking.R")` passes the nested
+  fixture (table term absent, `vg`/BLUPs equal to a fit with the column
+  deleted), and `scripts/verify_roadmap_fields.R` reports `nonuniform: 0`.
+- **Блокер.** None. A fixed `table_no` term was considered and rejected: it is
+  rank deficient by construction and identifies only `cultivar + table`.
+- **Следствие.** The shipped BLUP is one identified genotype effect; the ridge
+  split, the 0.888 rank correlation and the 14/20 top-20 overlap are no longer
+  what the app reports. The older design notes
+  (`docs/statfarmer-dr-and-blups-design.md`,
+  `docs/statfarmer-dr-blups-handoff.md`) still show the pre-fix formula and are
+  left as historical design text; the shipped contract is the code, the
+  `meta$table_re_note` and the two check scripts.
+
+Acceptance: the pre-fix defects and the shipped-model numbers reproduce from
+the named commands; the shipped "About" text matches the conditional table
+term; the record is `docs/metrics/f-sf-blup-model-ident-01-2026-12-10.md`.
+
 ## F-SF-BLUP-DR-ROW-STALE-1 — the "28 sections" acceptance is base-relative, measured on three trees (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: documentation worker.
