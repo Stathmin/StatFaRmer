@@ -3,6 +3,40 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-SF-BLUP-DR-ROW-STALE-1 — the "28 sections" acceptance is base-relative, measured on three trees (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: documentation worker.
+
+`SF-BLUP-DR-ROW`'s acceptance said `grep -c '^## ' ROADMAP.md` = 28. That was
+true on the row's base `91b5bd5`, but the 23 merges up to `docs/f-adr-backfill-2`
+(`60bc3a2`) added 19 sections (BLUP/soy/convergence findings, the
+field-taxonomy dup rows, exit-code and ADR rows), so the same command returns
+47 there. A section count is tree-relative; it cannot hold after later merges
+unless the base commit is named.
+
+- **Правка.** Anchored the sentence to the row's base tree: `91b5bd5` returns
+  28, `origin/main` `859509f` returns 47. Added this row. No other text, code
+  or test changed.
+- **Проверка.** `grep -c '^## ' ROADMAP.md` = 28 at `91b5bd5`, 47 at
+  `60bc3a2`, 47 at `origin/main` `859509f`, and 48 on this branch after the
+  row is added. `scripts/verify_roadmap_fields.R` prints `sections: 48`,
+  `uniform: 48`, `nonuniform: 0`, and
+  `testthat::test_file("tests/testthat/test-roadmap-fields.R")` passes on the
+  same tree. Full record:
+  `docs/metrics/f-sf-blup-dr-row-stale-1-2026-12-10.md`.
+- **Блокер.** None for the measurement. The merge-order question is answered by
+  history: `859509f` merged `docs/sf-blup-dr-row-stale` after the ADR-backfill
+  rows, so the branch content now sits on `main` on top of 47 sections.
+- **Следствие.** A reader on `main` no longer reads a 28 that is false there;
+  the quoted count now names its base commit. Future section-count acceptance
+  text should either name the base or use the shape check
+  (`scripts/verify_roadmap_fields.R`) instead of an absolute count.
+
+Acceptance: the quoted count is stated against a named commit and reproduces
+on three trees; `scripts/verify_roadmap_fields.R` reports `nonuniform: 0` on
+the branch; the record is
+`docs/metrics/f-sf-blup-dr-row-stale-1-2026-12-10.md`.
+
 ## F-ADR-BACKFILL-2 — a gate guard for the ADR register (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: documentation worker.
@@ -877,9 +911,10 @@ both files, their tests and the gate result. No code change.
   re-discover them. No API, dependency or behaviour change.
   Evidence: `docs/metrics/sf-blup-dr-roadmap-2026-12-09.md`.
 
-Acceptance: `grep -c '^## ' ROADMAP.md` = 28; this section carries all four
-field labels; the full-suite run exits 0 and its final line is quoted here and
-in the evidence file.
+Acceptance: on this row's base tree `91b5bd5`, `grep -c '^## ' ROADMAP.md` = 28;
+the count is tree-relative, not an invariant — `origin/main` `859509f` carries
+47. This section carries all four field labels; the full-suite run exits 0 and
+its final line is quoted here and in the evidence file.
 
 ## ENV-PSYCH-MISSING-02 — lockfile declares the pinned interpreter's R series (2026-12-10)
 
