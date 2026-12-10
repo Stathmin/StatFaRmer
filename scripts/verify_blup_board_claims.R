@@ -25,8 +25,13 @@ stopifnot(length(starts) > 0L)
 ends <- c(starts[-1] - 1L, length(x))
 sections <- lapply(seq_along(starts), function(i) x[starts[i]:ends[i]])
 
-# (a) exactly one BLUP model-identification section.
+# (a) exactly one BLUP model-identification section. Reconciliation rows
+# (F-SF-BLUP-MODEL-IDENT-ROW-*) cite the model, they do not state it; only the
+# definition section carries the pinned quotes.
 model_idx <- grep("SF-BLUP-MODEL-IDENT", x[starts], fixed = TRUE)
+model_idx <- model_idx[
+  !grepl("SF-BLUP-MODEL-IDENT-ROW", x[starts][model_idx], fixed = TRUE)
+]
 n_model <- length(model_idx)
 
 # (b) the model decision stays closed.
