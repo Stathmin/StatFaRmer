@@ -3,6 +3,37 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-SF-BLUP-SOY325-03 — `fitBlupModels()$h2` is the plot-basis ratio; the entry-mean H2 is 0.909 (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: stats worker.
+
+Orchestrator finding from `SF-BLUP-SOY325`: `fitBlupModels()` returns
+`vg / (vg + ve)`, which is a plot-basis ratio. Ranking cultivar means across
+replicates needs the entry-mean H2, `vg / (vg + ve / r_bar)`, with the harmonic
+mean replicate count. The shipped value 0.769 understates the entry-mean 0.909
+by 0.140.
+
+- **Правка.** Added `scripts/verify_blup_h2_basis_soy325.R` (one command:
+  `/opt/R-4.6.1/bin/Rscript scripts/verify_blup_h2_basis_soy325.R`). It fits the
+  shipped soy-325 model through `fitBlupModels()`, recomputes the plot-basis
+  ratio from `varcomp`, computes the entry-mean H2 from the plant replicate
+  counts, and illustrates the harmonic vs arithmetic `r_bar` on an unbalanced
+  count vector. No R source and no test changed.
+- **Проверка.** `fit$h2` = 0.768719 equals `vg / (vg + ve)` exactly
+  (vg 618.781, ve 186.170). Entry-mean H2 = 0.908852 with `r_bar` = 3.000000
+  (325 genotypes, 975 rows, 3 plants each; harmonic = arithmetic = total/n in
+  this balanced screen). Difference = 0.1401. Mean reliability = 0.824
+  (range 0.7926–0.8249). The unbalanced illustration `r = 3,3,3,1` gives
+  `r_bar` = 2.000 and H2 0.869 (harmonic) vs 0.893 (arithmetic). Evidence:
+  `docs/metrics/f-sf-blup-soy325-03-2026-12-10.md`.
+- **Блокер.** None.
+- **Следствие.** The returned value is correct as a plot-basis ratio and the UI
+  label already spells out `σ²_g / (σ²_g + σ²_e)`, but it is not the quantity
+  for ranking cultivar means: use `vg / (vg + ve / r_bar)` with the harmonic
+  replicate count. A decision is needed whether `fitBlupModels()` should also
+  return `h2_entry` and `r_bar`; until then callers must derive them from
+  `varcomp` and the design.
+
 ## F-SF-BLUP-CONVERGENCE-2-B — the quoted project_NO3 df range is selection-dependent (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: stats worker.
