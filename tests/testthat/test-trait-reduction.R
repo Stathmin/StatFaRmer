@@ -67,6 +67,14 @@ test_that("default trait_cols exclude design IDs", {
     out$meta$trait_cols))
 })
 
+test_that("timestamp is never a PCA trait", {
+  plant_df <- .sf_wide_plants()
+  plant_df$timestamp <- as.numeric(seq_len(nrow(plant_df)))
+  out <- reduceTraitsPCA(plant_df, n_comp = 2L)
+  expect_false("timestamp" %in% out$meta$trait_cols)
+  expect_true(all(c("height", "area", "volume", "ndvi") %in% out$meta$trait_cols))
+})
+
 test_that("stale PC frame is not preferred after plant summaries change", {
   plant_df <- .sf_wide_plants()
   out <- reduceTraitsPCA(

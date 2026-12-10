@@ -3,6 +3,44 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-SF-TRAIT-REDUCTION-SOY325-01 — dense PCA needs 11 PCs for 90% variance; sparse l0 names 5/6/5 traits (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: stats worker.
+
+Validation of `reduceTraitsPCA()` on the real 325-cultivar soybean screen
+(`project_2025-07-14_b51-91_soy`, 2976 plant × time rows, 76 columns). The
+shipped reducer is covered on a 4-trait synthetic frame; this row covers it on
+62 numeric PlantEye traits collapsed to one row per plant.
+
+- **Правка.** Added `scripts/validate_trait_reduction_soy325.R` (one command:
+  `/opt/R-4.6.1/bin/Rscript scripts/validate_trait_reduction_soy325.R`). It
+  loads the merged table, collapses all four dbscan clusters with
+  `collapsePlantsBySelectedTimes(..., metrics = "mean")`, runs
+  `reduceTraitsPCA()` on every eligible numeric trait, asserts the design-ID
+  contract, and benchmarks sparse PCA (`sparsepca` 1.0.0, l0/ZeroNet),
+  varimax factor analysis (`psych` 2.6.9) and correlation clustering. Added
+  `timestamp` to `.sf_dr_design_cols` and one targeted test in
+  `tests/testthat/test-trait-reduction.R`; no reducer logic changed.
+- **Проверка.** 62 numeric traits offered, 59 used after dropping
+  `lightness_0_0_percent`, `lightness_100_100_percent`,
+  `saturation_0_0_percent`; 984 plants (970 complete cases). k = 11 components
+  reach cumulative 0.9137 (PC10 0.8968); PC1 0.3127, PC2 0.1937, PC3 0.1447,
+  PC1–PC3 0.6512. Runtime 31.8 s collapse, 0.2 s reducer, 33.4 s total.
+  `out$meta$trait_cols` has no design IDs, `out$plant_df_with_pcs` keeps 984
+  rows with `unit`/`cultivar`. Sparse l0 at alpha 0.0225 keeps 5/6/5 traits
+  with 3-PC variance 0.6211 (95.4% of dense) and congruence
+  0.982/0.874/0.896; varimax FA keeps 53/59 salient traits; clustering gives
+  4 groups + 3 singletons. Sources followed: SP-SPCA 2026
+  (arXiv:2603.13806) and the 2026 Nordic wheat multi-sensor redundancy study
+  (doi:10.1016/j.atech.2026.102833). Evidence:
+  `docs/metrics/sf-trait-reduction-soy325-2026-12-10.md`.
+- **Блокер.** None. Plant-level PCA contains table/repeat variation by design;
+  this row validates the reducer, not genetic ranking.
+- **Следствие.** Sparse PCA is materially more interpretable than the dense
+  default (5/6/5 traits per PC at 95.4% of the dense 3-PC variance) but the
+  shipped default stays dense PCA until a stable sparse component count is
+  chosen. Dense PCA remains the 90%-variance reference at k = 11.
+
 ## F-SF-BLUP-DEFAULT-LANE-CLAIM-GUARD-01 — the board guard pins the shipped spatial-on lane B, not only lane A (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: documentation worker.
