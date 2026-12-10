@@ -3,6 +3,112 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## ENV-EMMEANS-MISSING-R3 — the `satterthwaite` fallback chain, measured (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: environment worker.
+
+`shiny/common/blup_ranking.R:244` requests `lmer.df = "satterthwaite"`;
+`emmeans` treats that as a preference. With `lmerTest` absent it prints
+`Cannot use mode = "satterthwaite" because *lmerTest* package is not
+installed` and continues, so the contrast runs under a df method the caller
+did not ask for.
+
+- **Правка.** No repo code changed. Measured the fallback chain in a private
+  mount namespace, so the shared `/opt/R-4.6.1` library stayed intact:
+  `lmerTest` hidden → `kenward-roger`, `df 169.001 .. 170.181`, `t.ratio`;
+  `lmerTest` and `pbkrtest` hidden → `asymptotic`, `df = Inf`, `z.ratio`;
+  current tree → `satterthwaite`, `df 169.996 .. 171.180`. Evidence:
+  `docs/metrics/env-emmeans-missing-r3-2026-12-10.md`.
+- **Проверка.** Same probe `fitBlupModels(checks = "Afina")` on
+  `data/project_NO3` (211 rows, 36 cultivars, 34 Dunnett rows) in the three
+  states above; a synthetic `lmer(y ~ g + (1|g))` returns
+  `satterthwaite`, `df = 36`. `test-blup-ranking.R` FAIL 0/WARN 0/SKIP
+  0/PASS 55 (9 tests, `checks` test included). `lmerTest` 3.2-1 is pinned in
+  `renv.lock` (`Source: Repository`, `Repository: CRAN`).
+- **Блокер.** None. `requireNamespace("lmerTest")` is TRUE and the requested
+  df method is in force.
+- **Следствие.** `df = Inf` needs both `lmerTest` and `pbkrtest` missing; with
+  `pbkrtest` present the silent substitution is to Kenward-Roger instead.
+  The backlog item is narrower than filed and still real: the df method is
+  not recorded in any export — `R/sf_project_manifest.R` lists `lme4` and
+  `emmeans` versions but not `lmerTest`, and the contrast frame carries `df`
+  without the method label, so a reader cannot tell which df produced
+  `p.value`. Changing that manifest schema is a separate decision for its
+  owner.
+
+Acceptance: the artefact reproduces the defect with the exact command it names
+(states A and B in a private mount namespace, `df = Inf` with `z.ratio` in
+state B) and shows it gone in the current tree (`satterthwaite`, `df ≈ 170`,
+`t.ratio`).
+
+## ENV-EMMEANS-MISSING-R2 — installed lme4 put back to the `renv.lock` pin (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: environment worker.
+
+`renv.lock` pins `lme4` 1.1-37; the pinned interpreter had 2.0-6 installed.
+The `emmeans` artefact listed `lme4 2.0.6 (already present)` and did not
+report the mismatch, so its "pinned environment" claim did not hold for
+`lme4`.
+
+- **Правка.** Installed `lme4` 1.1-37 from the CRAN archive tarball into
+  `/opt/R-4.6.1/lib/R/library`, moving the interpreter to the lock instead of
+  the lock to the interpreter (2.0-6 needs `Rcpp (>= 1.1.1-1.1)` and
+  `reformulas (>= 0.4.3.1)`, which the lock cannot satisfy). No `renv.lock`
+  edit, no R source or test change. Evidence:
+  `docs/metrics/env-emmeans-missing-r2-2026-12-10.md`.
+- **Проверка.** Comparator over `jsonlite::fromJSON("renv.lock")` and
+  `packageVersion("lme4")`: `lock: 1.1-37 installed: 2.0.6 match: FALSE`
+  before (pre-fix tree preserved at `/var/tmp/r2-oldlib`), `installed: 1.1.37
+  path: /opt/R-4.6.1/lib/R/library/lme4 match: TRUE` after. `lmerTest` 3.2-1
+  still loads and `emmeans` reports `Degrees-of-freedom method:
+  satterthwaite`, `df 169.996 .. 171.180` on `data/project_NO3`.
+  `test-blup-ranking.R` FAIL 0/WARN 0/SKIP 0/PASS 55,
+  `test-interface-blup-dr.R` 0/0/0/63, `test-sf-repeatability-reml.R` 0/0/0/29.
+- **Блокер.** None for the `lme4` pin. Wider drift remains and is measured,
+  not fixed: 100 of 172 common packages still differ in version (`shiny`,
+  `dplyr`, `Matrix`, `Rcpp`, `reformulas`, …) and 19 locked packages are not
+  installed (`checkmate`, `dbscan`, `e1071`, `multcomp`, `plotly`, …), so
+  `renv::restore()` on a clean host still builds a different tree.
+- **Следствие.** The lock now matches the interpreter for the package this
+  row names, and the old artefact carries a correction pointer. The remaining
+  100-version drift needs its own row and a full `renv::snapshot()` decision.
+
+Acceptance: the artefact reproduces the defect with the exact command it names
+(comparator `match: FALSE` against the preserved pre-fix tree) and shows it
+gone (`match: TRUE`).
+
+## ENV-EMMEANS-MISSING-R1 — a full `/tmp` makes Rscript exit 0 with empty stdout (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: environment worker.
+
+`/tmp` is a 15 GB tmpfs and `/tmp/opencode` filled it to 100%. R creates
+`tempdir()` before it evaluates anything, so `Rscript -e ...` printed nothing,
+wrote nothing and exited 0; every literal probe command in a metrics artefact
+returned 0 bytes, and a `testthat` file reported success from an empty run.
+
+- **Правка.** No repo code changed. The defect is reproduced on a 256 K
+  scratch tmpfs (`mount -t tmpfs -o size=256k`) with `TMPDIR` on it, and shown
+  gone with `TMPDIR=/var/tmp/r1-tmp` on the disk partition. Nothing under
+  `/tmp` was deleted: `/tmp/opencode` belongs to the running night
+  orchestration and removing 14 G of in-flight files is destructive.
+  Evidence: `docs/metrics/env-emmeans-missing-r1-2026-12-10.md`.
+- **Проверка.** `TMPDIR=/var/tmp/r1-full Rscript -e 'cat("hello\n")'` → exit 0,
+  0 stdout bytes, 0 stderr bytes; the same with `test_file(...)` → exit 0,
+  0 bytes. `TMPDIR=/var/tmp/r1-tmp` → `hello` + `tempdir:
+  /var/tmp/r1-tmp/RtmpOYniV2` (43 bytes). Host `df -h /tmp` → 15 G, 14 G used,
+  743 M avail, 96%; `du -sh /tmp/opencode` → 14 G (`rt` 5.9 G,
+  `f0214-marker-test.db` 1.5 G).
+- **Блокер.** None for the finding. `/tmp` stays a 15 GB tmpfs with 743 M
+  headroom and `/tmp/opencode` still holds 14 G; a run that starts while it is
+  full silently reports success again.
+- **Следствие.** R work must carry `TMPDIR` on the disk partition until the
+  tmpfs is drained. No gate script pins `TMPDIR` today, so the empty-report
+  path is still reachable from a normal `Rscript tests/testthat.R` call.
+
+Acceptance: the artefact reproduces the defect with the exact command it names
+(256 K tmpfs at 100%, `TMPDIR` on it, exit 0 with 0 stdout bytes) and shows it
+gone under a disk-backed `TMPDIR`.
+
 ## CHORE-StatFaRmer-20261210 — weekly chore: tree, worktrees, debt, junk, lint, docs, artefacts, README, dead code (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: housekeeping worker.
