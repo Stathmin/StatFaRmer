@@ -3,6 +3,35 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-ROADMAP-FIELD-TAXONOMY-DUP-R2 — the three clone rows are terminal (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: roadmap worker.
+
+The row expected `DUP-1`/`-2`/`-3` to be `pending` and to produce three more
+artefacts. They were dispatched at 03:53, 04:49 and 05:00 and are `done`; their
+three artefacts (199/190/204 lines) are merged. The premise is stale by three
+worker runs, and no dispatchable clone remains.
+
+- **Правка.** No repo or queue edit. On a copy of the two queue files the three
+  clones were reset to `pending` and then retired through
+  `taskqueue.py retire`; the live queue is untouched and its rows stay `done`.
+  Evidence: `docs/metrics/f-roadmap-field-taxonomy-dup-r2-2026-12-10.md`.
+- **Проверка.** The scheduler's own selection predicate
+  (`scheduler.py:1111`/`:1114`) on the live plan/state reports `dispatchable
+  clones: 0`; the same predicate on the copy reports 3 before `retire` and 0
+  after. Family: 11 `FIELD-TAXONOMY` rows, 9 `done`, 2 `running` (this run).
+  `scripts/verify_roadmap_fields.R` passes.
+- **Блокер.** None for closing the clones. No ingestion-side duplicate
+  detector was added: skipping findings that overlap a `done` task would also
+  swallow legitimate follow-ups, and this row itself is one.
+- **Следствие.** The three artefacts exist for one merged measurement (9 real
+  artefacts, 1604 lines, plus one symlink); this row makes ten. Preventing a
+  new clone is an orchestrator policy call, not a `taskqueue.py` threshold.
+
+Acceptance: the artefact reproduces the defect with the exact command it names
+(three clones reset to `pending` on a copy are three dispatchable ids) and shows
+it gone (`retire` → 0; live queue → 0).
+
 ## F-ROADMAP-FIELD-TAXONOMY-DUP-R1 — the queue's removal is now durable (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: roadmap worker.
