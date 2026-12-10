@@ -751,8 +751,11 @@ while the suite still reported green.
   already records (`Source: Repository`), so the lockfile needed no edit and a
   fresh `renv::restore()` installs the same set. No R source changed.
 - **Проверка.** `test_file("tests/testthat/test-blup-ranking.R")` gives
-  `27 pass, 0 fail, 0 skip, 0 warn`; the checks test contributes 5 passing
-  assertions instead of a skip. The probe in
+  `27 pass, 0 fail, 0 skip, 3 warn`; the checks test contributes 5 passing
+  assertions instead of a skip. The three warnings are the lme4 `Model failed
+  to converge with 1 negative eigenvalue: -1.4e-05` messages raised from the
+  Dunnett contrast at `test-blup-ranking.R:92`; the contrast still returns a
+  valid frame. The probe in
   `docs/metrics/env-emmeans-missing-2026-12-10.md` fits `checks = "cvA"` and
   returns `success = TRUE`, `meta$dunnett_message` NULL and a 3-row
   `summary_emm` data frame with `contrast, estimate, SE, df, z.ratio, p.value`
@@ -760,10 +763,10 @@ while the suite still reported green.
 - **Блокер.** None. `requireNamespace("emmeans")` is TRUE and the Dunnett
   assertion executes.
 - **Следствие.** The `checks` branch of `fitBlupModels()` now has executed
-  coverage. The `SF-BLUP-DR-ROW` row's "1 skip: `emmeans` absent" caveat no
-  longer applies. `lmerTest` is still absent, so `emmeans` silently drops the
-  requested `satterthwaite` df and reports asymptotic `df = Inf`; the contrast
-  still runs, and installing `lmerTest` is a separate decision.
+  coverage. `lmerTest` 3.2-1 is installed in `/opt/R-4.6.1` and pinned in
+  `renv.lock`, so `emmeans` computes the requested `satterthwaite` df instead
+  of reporting asymptotic `df = Inf`. The `SF-BLUP-DR-ROW` row is re-quoted
+  against the current tree, so this section leaves no stale caveat behind.
 
 Acceptance: the checks path runs and asserts a non-empty Dunnett frame with a
 p-value column and no `dunnett_message`; `test-blup-ranking.R` reports
@@ -813,10 +816,10 @@ not installed in `/opt/R-4.6.1`, so `psych::ICC()` was unavailable and
   'requireNamespace("psych", quietly=TRUE)'` → `TRUE`;
   `test_file("tests/testthat/test-sf-repeatability.R")` → `[ FAIL 0 | WARN 0
   | SKIP 0 | PASS 30 ]`; full `Rscript tests/testthat.R` exits 0 with
-  `[ FAIL 0 | WARN 1 | SKIP 2 | PASS 438 ]` (the 7 former failures recovered,
-  +7 pass). The remaining warning is the X11 device warning from
-  `test-sf-qc-report.R`; the 2 skips are `emmeans` absent and the optional
-  `tmp/probe_blup_soy325.rds` probe.
+  `[ FAIL 0 | WARN 4 | SKIP 1 | PASS 443 ]`. The one skip is the optional
+  `tmp/probe_blup_soy325.rds` probe; the warnings are 3× `Model failed to
+  converge with 1 negative eigenvalue: -1.4e-05` at `test-blup-ranking.R:92`
+  and 1× `unable to open connection to X11 display` at `test-sf-qc-report.R:7`.
 - **Блокер.** None. The previous finding is closed; no command now returns
   `FALSE` for the `psych` probe.
 - **Следствие.** The S2 suite is green and reproducible from the lockfile, so
@@ -826,7 +829,7 @@ not installed in `/opt/R-4.6.1`, so `psych::ICC()` was unavailable and
 
 Acceptance: `requireNamespace("psych", quietly=TRUE)` is `TRUE` and reports
 2.6.9; `renv.lock` carries `psych` 2.6.9; `test-sf-repeatability.R` passes
-30/30; the full suite final line is `[ FAIL 0 | WARN 1 | SKIP 2 | PASS 438 ]`.
+30/30; the full suite final line is `[ FAIL 0 | WARN 4 | SKIP 1 | PASS 443 ]`.
 
 ## SF-BLUP-DR-ROW — BLUP ranking and trait reduction on the board (2026-12-09)
 
@@ -854,28 +857,28 @@ both files, their tests and the gate result. No code change.
   fingerprint rejects a stale PC frame after Growth Summaries refresh.
   Consumers: `shiny/app/module_blup_ranking.R`,
   `shiny/app/module_trait_reduction.R`.
-- **Проверка.** `tests/testthat/test-blup-ranking.R` (22 pass, 1 skip:
-  `emmeans` absent), `tests/testthat/test-trait-reduction.R` (20 pass) and
-  `tests/testthat/test-interface-blup-dr.R` (58 pass, 1 skip: optional
-  `tmp/probe_blup_soy325.rds` absent) — 100 pass, 0 fail from
+- **Проверка.** `tests/testthat/test-blup-ranking.R` (27 pass, 0 skip),
+  `tests/testthat/test-trait-reduction.R` (20 pass) and
+  `tests/testthat/test-interface-blup-dr.R` (58 pass, one skip: optional
+  `tmp/probe_blup_soy325.rds` absent) — 105 pass, 0 fail from
   `testthat::test_file()`; the interface file freezes both public signatures
   and the return shapes against
   `tests/testthat/fixtures/interface_contract.expected.rds`. Full
-  `Rscript tests/testthat.R` exits 0 and prints `PASS 431`
-  (`[ FAIL 7 | WARN 1 | SKIP 2 | PASS 431 ]`); the 7 failures are pre-existing
-  and confined to `test-sf-repeatability.R`, which requires `psych` (not
-  installed in this `/opt/R-4.6.1`; environment gap, outside this row).
-- **Блокер.** None for this row. `lme4` is installed, so the BLUP path runs.
-  `emmeans` is absent, so the Dunnett assertion skips instead of failing; the
-  missing `psych` blocks the repeatability suite (`S-ICC-UNBALANCED` /
-  `SF-S2-REPEATABILITY`), not BLUP/DR.
+  `Rscript tests/testthat.R` exits 0 and prints
+  `[ FAIL 0 | WARN 4 | SKIP 1 | PASS 443 ]`; the one skip is the absent
+  optional probe, and the four warnings are 3× `Model failed to converge with
+  1 negative eigenvalue: -1.4e-05` at `test-blup-ranking.R:92` plus 1×
+  `unable to open connection to X11 display` at `test-sf-qc-report.R:7`.
+- **Блокер.** None. `lme4`, `emmeans` 1.11.2-8, `lmerTest` 3.2-1 and `psych`
+  2.6.9 are installed in `/opt/R-4.6.1` and pinned in `renv.lock`, so the BLUP
+  path, the Dunnett assertion and the repeatability suite all execute.
 - **Следствие.** The board now has one row joining the two shipped helpers,
   their consumer modules and their tests, so a later worker does not
   re-discover them. No API, dependency or behaviour change.
   Evidence: `docs/metrics/sf-blup-dr-roadmap-2026-12-09.md`.
 
-Acceptance: `grep -c '^## ' ROADMAP.md` = 21; this section carries all four
-field labels; the full-suite run exits 0 and its pass count is quoted here and
+Acceptance: `grep -c '^## ' ROADMAP.md` = 28; this section carries all four
+field labels; the full-suite run exits 0 and its final line is quoted here and
 in the evidence file.
 
 ## ENV-PSYCH-MISSING-02 — lockfile declares the pinned interpreter's R series (2026-12-10)
