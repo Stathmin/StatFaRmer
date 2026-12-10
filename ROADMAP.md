@@ -41,6 +41,35 @@ shipped reducer is covered on a 4-trait synthetic frame; this row covers it on
   shipped default stays dense PCA until a stable sparse component count is
   chosen. Dense PCA remains the 90%-variance reference at k = 11.
 
+## F-SF-TRAIT-REDUCTION-SOY325-01 — sparse l0 PCA is materially more interpretable than the dense default on the real soy-325 table (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: stats worker.
+
+Orchestrator finding from `SF-TRAIT-REDUCTION-SOY325`: dense PC1-PC3 are
+59-trait blends (max abs loading 0.295), so no trait passes 0.30 on any dense
+axis; sparse l0 at alpha 0.0225 names 5/6/5 traits while keeping 95.4% of the
+dense 3-PC variance (0.6211 vs 0.6512), with congruence 0.982/0.874/0.896.
+Varimax FA keeps 53/59 salient traits, so it is not more compact.
+
+- **Правка.** No code change: the reducer and the sparse comparison are already
+  in `scripts/validate_trait_reduction_soy325.R` (`7c21d7c`). This row records
+  the finding with its own reproduced run instead of re-deriving the table.
+  Evidence: `docs/metrics/f-sf-trait-reduction-soy325-01-2026-12-10.md`.
+- **Проверка.** `/opt/R-4.6.1/bin/Rscript scripts/validate_trait_reduction_soy325.R`
+  in an isolated root (symlinked `data`/`shiny`, no repo writes) exits 0 and
+  prints `n_traits 59 n_plants 984 k90 11 cum90 0.9137`; the JSON reports
+  `sparse.alpha 0.0225`, `sparse.nnz 5 6 5`, `sparse.pve3 0.62107731`,
+  `sparse.congruence 0.98233746 0.87413287 0.89585092`,
+  `factor_analysis.salient_traits 53`, `pve3 0.65120099`. The generated
+  markdown is identical to the merged artefact except the runtime line.
+- **Блокер.** None. The sparse l0 problem is nonconvex; the fixed grid and the
+  95% variance floor make the selection reproducible, not globally optimal.
+- **Следствие.** The sparse l0 view stays the interpretable companion and dense
+  PCA stays the deterministic default; no shipped default changed.
+
+Acceptance: closed with a measured artefact; the positive claim, the 95.4%
+variance retention and the FA non-compactness are quoted from a reproduced run.
+
 ## F-SF-BLUP-DEFAULT-LANE-CLAIM-GUARD-01 — the board guard pins the shipped spatial-on lane B, not only lane A (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: documentation worker.
