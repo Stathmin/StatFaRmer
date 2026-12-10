@@ -18,6 +18,29 @@ artefact, and `Rscript tests/testthat.R` stays green. The table is the only
 record that the sparse verdict flips at a 4-trait cap or a 0.90 congruence
 floor, so the gate could lose it silently.
 
+## The pinned section
+
+The guard pins this block in
+`docs/metrics/sf-trait-reduction-soy325-2026-12-10.md`:
+
+```markdown
+### Verdict sensitivity
+
+The 95% variance floor is fixed; only the two post-hoc cutoffs move.
+
+| congruence floor | per-PC support cap | sparse verdict |
+|---|---:|---|
+| 0.80 | 4 | no |
+| 0.85 | 4 | no |
+| 0.90 | 4 | no |
+| 0.80 | 6 | yes |
+| 0.85 | 6 | yes |
+| 0.90 | 6 | no |
+| 0.80 | 8 | yes |
+| 0.85 | 8 | yes |
+| 0.90 | 8 | no |
+```
+
 ## What the guard checks
 
 `scripts/verify_trait_reduction_sensitivity.R` is a deterministic text check:
