@@ -65,6 +65,7 @@ Register: [`docs/adr/README.md`](adr/README.md) — Nygard template, one record 
 | [`f-roadmap-field-taxonomy-dup-3-1-2026-12-10.md`](metrics/f-roadmap-field-taxonomy-dup-3-1-2026-12-10.md) | ROADMAP |  |
 | [`f-roadmap-field-taxonomy-dup-3-2026-12-10.md`](metrics/f-roadmap-field-taxonomy-dup-3-2026-12-10.md) | ROADMAP |  |
 | [`f-roadmap-field-taxonomy-dup-r1-2026-12-10.md`](metrics/f-roadmap-field-taxonomy-dup-r1-2026-12-10.md) | ROADMAP |  |
+| [`f-roadmap-field-taxonomy-dup-r2-2026-12-10.md`](metrics/f-roadmap-field-taxonomy-dup-r2-2026-12-10.md) | ROADMAP |  |
 | [`f-sf-blup-board-claim-guard-01-2026-12-10.md`](metrics/f-sf-blup-board-claim-guard-01-2026-12-10.md) | ROADMAP |  |
 | [`f-sf-blup-convergence-1-2026-12-10.md`](metrics/f-sf-blup-convergence-1-2026-12-10.md) | ROADMAP + scripts |  |
 | [`f-sf-blup-convergence-2-2026-12-10.md`](metrics/f-sf-blup-convergence-2-2026-12-10.md) | ROADMAP |  |
