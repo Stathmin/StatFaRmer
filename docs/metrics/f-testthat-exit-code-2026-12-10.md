@@ -1,7 +1,9 @@
 # TESTTHAT-EXIT-CODE — the suite entrypoint fails a red suite (measured 2026-12-10)
 
 Date: 2026-12-10. Branch: `chore/testthat-exit-code` (from `origin/main`,
-`3e499e7`). Task: `TESTTHAT-EXIT-CODE`. Owner: environment worker.
+`3e499e7`; merged by the steward as `292df52`/`4b064d5`). Re-measured and given
+its deliverable path on `chore/testthat-exit-code-path` (from `origin/main`,
+`4b064d5`). Task: `TESTTHAT-EXIT-CODE`. Owner: environment worker.
 
 ## Finding
 
@@ -86,6 +88,21 @@ Logs: `/tmp/opencode/testthat-exit-code/cases/<case>/before.log` and
   the failing assertions
 - verdict: the finding's acceptance holds on current `main`; gain is in the
   gate, not in a new patch
+
+## Deliverable path
+
+The task names `docs/metrics/testthat-exit-code-2026-12-10.md`; an earlier
+run renamed the file to the `f-<finding>` convention. Both names are kept for
+one measurement: `docs/metrics/testthat-exit-code-2026-12-10.md` is a 120000
+symlink whose target is this 100644 file, so either citation resolves to the
+same lines.
+
+Re-run on `chore/testthat-exit-code-path` (R 4.6.1, testthat 3.3.2) with the
+same trees: real suite `[ FAIL 0 | WARN 1 | SKIP 1 | PASS 463 ]` exit 0;
+fail / error / green exit 1 / 1 / 0 with the fixed entrypoint and
+0 / 0 / 0 with `37f4e03^:tests/testthat.R`; logs
+`/tmp/opencode/testthat-exit-code/real-suite-path.log` and
+`/tmp/opencode/testthat-exit-code/cases/<case>/after2.log` / `before2.log`.
 
 ## Acceptance
 
