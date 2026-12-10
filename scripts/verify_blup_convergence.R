@@ -181,7 +181,8 @@ stopifnot(
   isTRUE(out3$meta$singular),
   isTRUE(out3$meta$converged),
   nrow(d3) == 34L,
-  all(d3$df > 169 & d3$df < 173)
+  abs(min(d3$df) - 170.0203) < 1e-3,
+  abs(max(d3$df) - 171.0796) < 1e-3
 )
 
 # Rebuild the exact lmer the helper used and show why it is not a failure:
@@ -236,6 +237,10 @@ stopifnot(
 #    above gives 170.0203 .. 171.0796; both keep the lmer branch.
 # ---------------------------------------------------------------------------
 cat("\n== project_NO3, time_values = 1:6 ==\n")
+matched6 <- intersect(clusters, 1:6)
+cat(sprintf("matched clusters       : %s\n",
+            paste(matched6, collapse = ",")))
+stopifnot(length(matched6) == 1L, matched6 == 4L)
 plants6 <- collapsePlantsBySelectedTimes(
   data = merged, trait = "height_mm", time_col = "dbscan_cluster",
   time_values = 1:6, metrics = c("mean", "auc", "peak")

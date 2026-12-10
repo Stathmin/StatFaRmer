@@ -3,6 +3,37 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-SF-BLUP-CONVERGENCE-2-B — the quoted project_NO3 df range is selection-dependent (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: stats worker.
+
+Orchestrator finding from `F-SF-BLUP-CONVERGENCE-2`: the quoted
+`project_NO3` Satterthwaite range `169.9961 .. 171.1799` comes from
+`time_values = 1:6`, which matches only `dbscan_cluster = 4` in the merged
+table. All merged clusters give `170.0203 .. 171.0796`. Both keep the
+`fixed_genotype_lmer` branch, so the difference is the time selection, not a
+trigger regression.
+
+- **Правка.** Tightened the existing guards in
+  `scripts/verify_blup_convergence.R`: section 5 now pins the all-cluster
+  range exactly (`170.0203 .. 171.0796`) instead of only `169 < df < 173`,
+  and section 6 asserts that `time_values = 1:6` intersects the table's
+  clusters in exactly `dbscan_cluster = 4` before pinning
+  `169.9961 .. 171.1799`. No R source and no test changed.
+- **Проверка.** `/opt/R-4.6.1/bin/Rscript scripts/verify_blup_convergence.R`
+  ends `ALL CHECKS PASSED`. All merged clusters (18 clusters, 4..34):
+  `fixed_genotype_lmer`, 0 warnings, `dunnett_message NULL`, 34 rows,
+  `df 170.0203 .. 171.0796`. `time_values = 1:6`, matched clusters `4`:
+  `fixed_genotype_lmer`, 0 warnings, `dunnett_message NULL`, 34 rows,
+  `df 169.9961 .. 171.1799`. On both selections `isSingular() == TRUE`,
+  repeat variance `0`, residual variance `201.3043` / `220.9902`, and
+  `.sf_blup_boundary_fit() == FALSE`.
+- **Блокер.** None.
+- **Следствие.** The two quoted ranges are now guarded as two selections of
+  the same table, so the orchestrator's figure cannot be mistaken for a
+  trigger change. Evidence:
+  `docs/metrics/f-sf-blup-convergence-2-b-2026-12-10.md`.
+
 ## F-SF-BLUP-CONVERGENCE-2-A — the singular-RE guard is a permanent test, not only a probe (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: stats worker.
