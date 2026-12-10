@@ -3,6 +3,27 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-ROADMAP-FIELD-TAXONOMY-DUP-1-GUARD-1 — the field guard now runs in the gate (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: roadmap worker.
+
+Follow-up to `F-ROADMAP-FIELD-TAXONOMY-DUP-1-GUARD` (`a5ba00a`), which
+measured that nothing executable called `scripts/verify_roadmap_fields.R` and
+named the wiring as the blocker. This row closes it: the guard runs from the
+repository gate `tests/testthat.R`, and a drifted board fails it.
+
+- **Правка.** `tests/testthat/test-roadmap-fields.R` runs
+  `scripts/verify_roadmap_fields.R` against the repo root, then reruns it on a
+  temp copy of `ROADMAP.md` with the first `Блокер` renamed `Blocker` and
+  asserts exit 1. The guard itself is unchanged; no dependency added.
+- **Проверка.** `testthat::test_file('tests/testthat/test-roadmap-fields.R')`
+  passes; the guard reports 39/39 on base `main`, 40/40 with this row, and
+  38/39 with exit 1 on the drifted copy. Evidence:
+  `docs/metrics/f-roadmap-field-taxonomy-dup-1-guard-1-2026-12-10.md`.
+- **Блокер.** None.
+- **Следствие.** Field drift now fails the repository gate; the negative
+  fixture is generated from the live board, so it follows the current labels.
+
 ## F-ROADMAP-FIELD-TAXONOMY-DUP-1 — the re-dispatch is measured; the merged taxonomy holds (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: roadmap worker.
