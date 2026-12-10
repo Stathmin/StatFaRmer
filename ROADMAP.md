@@ -3,6 +3,44 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## ENV-EMMEANS-MISSING-R3 — the `satterthwaite` fallback chain, measured (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: environment worker.
+
+`shiny/common/blup_ranking.R:244` requests `lmer.df = "satterthwaite"`;
+`emmeans` treats that as a preference. With `lmerTest` absent it prints
+`Cannot use mode = "satterthwaite" because *lmerTest* package is not
+installed` and continues, so the contrast runs under a df method the caller
+did not ask for.
+
+- **Правка.** No repo code changed. Measured the fallback chain in a private
+  mount namespace, so the shared `/opt/R-4.6.1` library stayed intact:
+  `lmerTest` hidden → `kenward-roger`, `df 169.001 .. 170.181`, `t.ratio`;
+  `lmerTest` and `pbkrtest` hidden → `asymptotic`, `df = Inf`, `z.ratio`;
+  current tree → `satterthwaite`, `df 169.996 .. 171.180`. Evidence:
+  `docs/metrics/env-emmeans-missing-r3-2026-12-10.md`.
+- **Проверка.** Same probe `fitBlupModels(checks = "Afina")` on
+  `data/project_NO3` (211 rows, 36 cultivars, 34 Dunnett rows) in the three
+  states above; a synthetic `lmer(y ~ g + (1|g))` returns
+  `satterthwaite`, `df = 36`. `test-blup-ranking.R` FAIL 0/WARN 0/SKIP
+  0/PASS 55 (9 tests, `checks` test included). `lmerTest` 3.2-1 is pinned in
+  `renv.lock` (`Source: Repository`, `Repository: CRAN`).
+- **Блокер.** None. `requireNamespace("lmerTest")` is TRUE and the requested
+  df method is in force.
+- **Следствие.** `df = Inf` needs both `lmerTest` and `pbkrtest` missing; with
+  `pbkrtest` present the silent substitution is to Kenward-Roger instead.
+  The backlog item is narrower than filed and still real: the df method is
+  not recorded in any export — `R/sf_project_manifest.R` lists `lme4` and
+  `emmeans` versions but not `lmerTest`, and the contrast frame carries `df`
+  without the method label, so a reader cannot tell which df produced
+  `p.value`. Changing that manifest schema is a separate decision for its
+  owner.
+
+Acceptance: the artefact reproduces the defect with the exact command it names
+(states A and B in a private mount namespace, `df = Inf` with `z.ratio` in
+state B) and shows it gone in the current tree (`satterthwaite`, `df ≈ 170`,
+`t.ratio`).
+
 ## ENV-EMMEANS-MISSING-R2 — installed lme4 put back to the `renv.lock` pin (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: environment worker.

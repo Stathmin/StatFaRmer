@@ -47,6 +47,7 @@ Register: [`docs/adr/README.md`](adr/README.md) — Nygard template, one record 
 | [`env-emmeans-missing-2026-12-10.md`](metrics/env-emmeans-missing-2026-12-10.md) | ROADMAP |  |
 | [`env-emmeans-missing-r1-2026-12-10.md`](metrics/env-emmeans-missing-r1-2026-12-10.md) | ROADMAP |  |
 | [`env-emmeans-missing-r2-2026-12-10.md`](metrics/env-emmeans-missing-r2-2026-12-10.md) | ROADMAP |  |
+| [`env-emmeans-missing-r3-2026-12-10.md`](metrics/env-emmeans-missing-r3-2026-12-10.md) | ROADMAP |  |
 | [`env-psych-missing-2026-12-10.md`](metrics/env-psych-missing-2026-12-10.md) | ROADMAP |  |
 | [`f-adr-backfill-2-2026-12-10.md`](metrics/f-adr-backfill-2-2026-12-10.md) | ROADMAP |  |
 | [`f-env-emmeans-missing-01-2026-12-10.md`](metrics/f-env-emmeans-missing-01-2026-12-10.md) | ROADMAP |  |
