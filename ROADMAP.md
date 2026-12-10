@@ -16,9 +16,11 @@ discarded call with an explicit `quit(status = 1)`, and the row
 re-measures the current `main` with the pinned interpreter and records the
 re-dispatch.
 
-- **Правка.** Documentation only: this row plus
-  `docs/metrics/f-testthat-exit-code-2026-12-10.md`. `tests/testthat.R` is
-  already the fixed entrypoint (`37f4e03`); no test, script, config or
+- **Правка.** Documentation only: this row plus the artefact at the task path
+  `docs/metrics/testthat-exit-code-2026-12-10.md`, which is a symlink to the
+  `f-` name `docs/metrics/f-testthat-exit-code-2026-12-10.md` (one measurement,
+  two names, same pattern as `F-ROADMAP-FIELD-TAXONOMY`). `tests/testthat.R`
+  is already the fixed entrypoint (`37f4e03`); no test, script, config or
   dependency changes.
 - **Проверка.** `/opt/R-4.6.1/bin/Rscript tests/testthat.R` on this branch
   prints `[ FAIL 0 | WARN 1 | SKIP 1 | PASS 463 ]` and exits 0. The same real
@@ -27,7 +29,9 @@ re-dispatch.
   fail / error / green, against the pre-fix entrypoint
   (`37f4e03^:tests/testthat.R`) which gives exit 0 / 0 / 0 for the same
   trees: red detection 2/2 after, 0/2 before, no false positive. Evidence:
-  `docs/metrics/f-testthat-exit-code-2026-12-10.md`.
+  both artefact names resolve to one 100644 blob:
+  `testthat-exit-code-2026-12-10.md` is the 120000 symlink and
+  `f-testthat-exit-code-2026-12-10.md` its target.
 - **Блокер.** None. The 7 failures from the original run were the missing
   `psych` package (`ENV-PSYCH-MISSING`), fixed by `686bf44`; the current suite
   is green, so the exit-1 path is proved on controlled failing and erroring
