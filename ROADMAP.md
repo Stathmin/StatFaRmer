@@ -3,6 +3,47 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-SF-BLUP-CONVERGENCE-2 — the boundary trigger ignores a harmless singular RE (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: stats worker.
+
+Orchestrator finding from `SF-BLUP-CONVERGENCE`: `project_NO3` has `(1|repeat)`
+variance exactly 0 (`isSingular() == TRUE`), yet `lmerTest`'s
+variance-parameter Hessian is positive, so Satterthwaite df is finite and no
+convergence warning is emitted. An earlier draft keyed the fallback on
+`isSingular()` and wrongly moved that probe from the lmer branch
+(df 169.9961–171.1799) to `lm` (df 173). This row verifies that the shipped
+trigger fires only on a zero-boundary residual variance (or `opt != 0`) and
+leaves the real-data lmer path alone.
+
+- **Правка.** Extended `scripts/verify_blup_convergence.R` (no R source and no
+  test changed): it now prints the `lmerTest` variance-parameter Hessian
+  eigenvalues, the hypothetical `isSingular()` trigger, and the
+  `time_values = 1:6` selection that reproduces the quoted df range.
+- **Проверка.** One command:
+  `/opt/R-4.6.1/bin/Rscript scripts/verify_blup_convergence.R` → 
+  `ALL CHECKS PASSED`. On the exact `project_NO3` fit (clusters 1–6,
+  `time_values = 1:6` selects `dbscan_cluster` 4 only): `isSingular TRUE`,
+  repeat variance 0, residual variance 220.9902 of total (`ratio 8.932e-01`),
+  `.sf_blup_boundary_fit() FALSE`, Hessian eigenvalues
+  `7.1394e+01 5.4680e+01 3.0745e+00` (all positive), shipped path
+  `fixed_genotype_lmer`, 0 warnings, `dunnett_message NULL`, 34 rows,
+  `df 169.9961 .. 171.1799`. All merged clusters: `fixed_genotype_lmer`,
+  0 warnings, message `NULL`, 34 rows, `df 170.0203 .. 171.0796`, residual
+  201.3043, Hessian eigenvalues `1.9643e+02 6.5436e+01 3.3752e+00`. The
+  hypothetical `isSingular()` draft trigger is `TRUE` and the fixed-effects
+  `lm` gives `df = 173`, so the narrowing is what preserves the lmer branch.
+  Mini fixture still returns `fixed_genotype_lm`, 0 warnings, `df = 8`.
+  Targeted file: `FAIL 0 | WARN 0 | SKIP 0 | PASS 29`. Evidence:
+  `docs/metrics/f-sf-blup-convergence-2-2026-12-10.md`.
+- **Блокер.** None.
+- **Следствие.** A zero random-effect variance alone is not a failure: it is
+  harmless while the residual variance is away from zero and the Hessian is
+  positive. The real 326-cultivar screen keeps the Satterthwaite lmer branch;
+  the `lm` fallback stays reserved for residual-variance collapse and optimizer
+  failure. Evidence figures in `SF-BLUP-CONVERGENCE` were selection-dependent
+  (`time_values = 1:6` vs all merged clusters), not a trigger regression.
+
 ## SF-BLUP-CONVERGENCE — the checks path no longer fits a non-converged lmer (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: stats worker.

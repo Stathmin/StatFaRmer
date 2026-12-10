@@ -204,9 +204,62 @@ cat(sprintf("repeat variance        : %.4f\n",
             vc3$vcov[vc3$grp == ".rep"]))
 cat(sprintf("isSingular             : %s\n", lme4::isSingular(fit3)))
 cat(sprintf(".sf_blup_boundary_fit  : %s\n", .sf_blup_boundary_fit(fit3)))
+
+# lmerTest's Satterthwaite df needs a positive Hessian of the
+# variance-parameter deviance. Measure it at the fitted optimum; the singular
+# repeat variance (theta = 0) is harmless, so no warning is emitted.
+devfun3 <- lme4::lmer(
+  stats::as.formula(attr(d3, "dunnett_formula")),
+  data = md3, REML = TRUE, control = ctrl, devFunOnly = TRUE
+)
+h3 <- numDeriv::hessian(lmerTest:::devfun_vp, lmerTest:::getVarPar(fit3),
+                        devfun = devfun3, reml = TRUE)
+ev3 <- eigen(h3, symmetric = TRUE)$values
+cat(sprintf("hessian eigenvalues    : %s\n",
+            paste(sprintf("%.4e", ev3), collapse = " ")))
+cat(sprintf("min eigenvalue         : %.4e\n", min(ev3)))
+# An earlier draft keyed on isSingular() alone; it would move this harmless fit
+# to the lm fallback (df 173) instead of keeping the lmer branch.
+cat(sprintf("draft isSingular trigger: %s\n",
+            isTRUE(lme4::isSingular(fit3) || fit3@optinfo$conv$opt != 0)))
 stopifnot(
   isTRUE(lme4::isSingular(fit3)),
-  !.sf_blup_boundary_fit(fit3)
+  !.sf_blup_boundary_fit(fit3),
+  all(ev3 > 0),
+  isTRUE(lme4::isSingular(fit3) || fit3@optinfo$conv$opt != 0)
+)
+
+# ---------------------------------------------------------------------------
+# 6. Orchestrator's selection: time_values = 1:6. In this table only
+#    dbscan_cluster 4 matches, and the shipped path returns the range quoted by
+#    SF-BLUP-CONVERGENCE (df 169.9961 .. 171.1799). The all-cluster selection
+#    above gives 170.0203 .. 171.0796; both keep the lmer branch.
+# ---------------------------------------------------------------------------
+cat("\n== project_NO3, time_values = 1:6 ==\n")
+plants6 <- collapsePlantsBySelectedTimes(
+  data = merged, trait = "height_mm", time_col = "dbscan_cluster",
+  time_values = 1:6, metrics = c("mean", "auc", "peak")
+)
+no6 <- capture_fit(fitBlupModels(
+  plants6, trait = "mean", apply_spatial = FALSE, checks = "Afina"
+))
+out6 <- no6$value
+d6 <- out6$meta$dunnett
+cat(sprintf("warnings               : %d\n", length(no6$warnings)))
+cat(sprintf("dunnett_model          : %s\n", out6$meta$dunnett_model))
+cat(sprintf("dunnett_message        : %s\n",
+            if (is.null(out6$meta$dunnett_message)) "NULL" else
+              out6$meta$dunnett_message))
+cat(sprintf("contrast rows          : %d\n", nrow(d6)))
+cat(sprintf("df range               : %.4f .. %.4f\n",
+            min(d6$df), max(d6$df)))
+stopifnot(
+  length(no6$warnings) == 0L,
+  identical(out6$meta$dunnett_model, "fixed_genotype_lmer"),
+  is.null(out6$meta$dunnett_message),
+  nrow(d6) == 34L,
+  abs(min(d6$df) - 169.9961) < 1e-3,
+  abs(max(d6$df) - 171.1799) < 1e-3
 )
 
 cat("\nALL CHECKS PASSED\n")
