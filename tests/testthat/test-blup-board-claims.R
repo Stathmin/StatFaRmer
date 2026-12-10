@@ -1,6 +1,8 @@
 # SF-BLUP-BOARD-CLAIM-GUARD: the board-claim guard must run in the repository
 # gate, must pass the live board and must fail every drift it guards. Each
 # negative fixture is a copy of the live ROADMAP.md plus one introduced drift.
+# SF-BLUP-DEFAULT-LANE-CLAIM-GUARD adds the two lane-B drifts: a dropped
+# 0.814319 and a dropped "app default" label.
 
 library(testthat)
 # The full gate sources the helper; a direct Rscript run from the repo root
@@ -32,6 +34,8 @@ test_that("the live board keeps one closed BLUP model claim", {
   expect_true(any(trimws(res$output) == "model decision lines: 0"))
   expect_true(any(trimws(res$output) == "stale 0.909 sections: 0"))
   expect_true(any(trimws(res$output) == "model quotes: 2 of 2"))
+  expect_true(any(trimws(res$output) == "lane B quotes: 3 of 3"))
+  expect_true(any(trimws(res$output) == "lane B app default: present"))
 })
 
 test_that("a missing model section fails the guard", {
@@ -75,4 +79,34 @@ test_that("a model section without the identified numbers fails the guard", {
   res <- sf_blup_board_drift(lines)
   expect_equal(res$status, 1L, info = paste(res$output, collapse = "\n"))
   expect_true(any(trimws(res$output) == "model quotes: 1 of 2"))
+})
+
+test_that("a model section without the shipped lane-B H2 fails the guard", {
+  lines <- readLines(file.path(sf_repo_root(), "ROADMAP.md"), warn = FALSE)
+  i <- grep("^## .*SF-BLUP-MODEL-IDENT", lines)[1]
+  end <- grep("^## ", lines)
+  end <- end[end > i][1] - 1L
+  body <- seq.int(i, end)
+  lines[body] <- gsub("0\\.814319", "the entry-mean H2", lines[body])
+
+  res <- sf_blup_board_drift(lines)
+  expect_equal(res$status, 1L, info = paste(res$output, collapse = "\n"))
+  expect_true(any(trimws(res$output) == "lane B quotes: 2 of 3"))
+  expect_true(any(grepl("missing token(s)", res$output, fixed = TRUE)))
+  expect_true(any(grepl("0.814319", res$output, fixed = TRUE)))
+})
+
+test_that("a model section without the app-default label fails the guard", {
+  lines <- readLines(file.path(sf_repo_root(), "ROADMAP.md"), warn = FALSE)
+  i <- grep("^## .*SF-BLUP-MODEL-IDENT", lines)[1]
+  end <- grep("^## ", lines)
+  end <- end[end > i][1] - 1L
+  body <- seq.int(i, end)
+  lines[body] <- gsub("app default", "spatial lane", lines[body], fixed = TRUE)
+
+  res <- sf_blup_board_drift(lines)
+  expect_equal(res$status, 1L, info = paste(res$output, collapse = "\n"))
+  expect_true(any(trimws(res$output) == "lane B app default: missing"))
+  expect_true(any(grepl("missing token(s)", res$output, fixed = TRUE)))
+  expect_true(any(grepl("app default", res$output, fixed = TRUE)))
 })

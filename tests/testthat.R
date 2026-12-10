@@ -18,7 +18,8 @@ if (!is.null(adr_status) && adr_status != 0L) {
 }
 
 # SF-BLUP-BOARD-CLAIM-GUARD: fail the gate when the board re-quotes the
-# superseded 0.909 H2 or reopens the BLUP model decision.
+# superseded 0.909 H2 or reopens the BLUP model decision. The same guard pins
+# the shipped app-default spatial-on lane B (SF-BLUP-DEFAULT-LANE-CLAIM-GUARD).
 blup_guard <- system2(
   file.path(R.home("bin"), "Rscript"),
   file.path("scripts", "verify_blup_board_claims.R"),
