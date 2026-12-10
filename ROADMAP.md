@@ -3,6 +3,37 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-ADR-BACKFILL-2 — a gate guard for the ADR register (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: documentation worker.
+
+The register added by `SF-ADR-BACKFILL` had no executable guard:
+`scripts/verify_roadmap_fields.R` reads only `ROADMAP.md`, so a renamed ADR
+file, a removed README link, a missing record heading or a renamed board
+heading left a dead reference that no test caught, and the acceptance check
+(`ls docs/adr/ADR-*.md | wc -l`) was manual. This row adds one deterministic
+script and runs it from the repository gate; it changes no ADR record and no
+decision.
+
+- **Правка.** Added `scripts/verify_adr_register.R`, which asserts that the
+  record glob and the README index agree, every README link resolves, each
+  record has exactly `Status`, `Context`, `Decision` and `Consequences` with
+  non-empty bodies, and every quoted `> ROADMAP.md:` line exists verbatim;
+  added `tests/testthat/test-adr-register.R` with one negative fixture per
+  drift. `tests/testthat.R` runs the guard before `test_dir()`, and this row
+  is added to the board. Artefact:
+  `docs/metrics/f-adr-backfill-2-2026-12-10.md`.
+- **Проверка.** `/opt/R-4.6.1/bin/Rscript scripts/verify_adr_register.R` exits
+  0 at 4 records, 4 README links, 4/4 records with the four headings and 5/5
+  quotes resolving. `testthat::test_file("tests/testthat/test-adr-register.R")`
+  passes, and `tests/testthat.R` fails when any of the four drift cases is
+  injected.
+- **Блокер.** None. The register and its five quotes already exist; the gap was
+  only that nothing executed a check against them.
+- **Следствие.** A dead ADR reference now fails the suite instead of waiting for
+  a reader; adding a record requires its README row in the same change, and
+  changing a board heading requires updating the quote.
+
 ## SF-ADR-BACKFILL — four decisions moved from the board into an ADR register (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: documentation worker.
