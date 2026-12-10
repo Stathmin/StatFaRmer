@@ -3,6 +3,37 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-ROADMAP-FIELD-TAXONOMY-DUP-1-GUARD — the field guard works but nothing calls it (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: roadmap worker.
+
+Orchestrator finding from `F-ROADMAP-FIELD-TAXONOMY-DUP-1`: the merged DUP
+run added `scripts/verify_roadmap_fields.R`, which fails on field drift, but a
+grep finds no caller outside its own header, the artefacts and the ROADMAP
+rows. Drift is caught only if someone remembers to run the command; the
+repository gate does not enforce the four-field taxonomy. Wiring it into an
+existing check is a code change beyond this docs task.
+
+- **Правка.** Documentation only: this row plus
+  `docs/metrics/f-roadmap-field-taxonomy-dup-1-guard-2026-12-10.md`. No script,
+  test, config or dependency change.
+- **Проверка.** `grep -rn verify_roadmap_fields --exclude-dir=.git .` returns
+  only the script's own header, the two DUP artefacts and the ROADMAP rows;
+  `grep -c verify_roadmap_fields` is 0 in `tests/testthat.R`, every
+  `tests/testthat/*.R` and `scripts/reproduce.R`.
+  `/opt/R-4.6.1/bin/Rscript scripts/verify_roadmap_fields.R` exits 0 at 39/39
+  on `origin/main` `4d21bb1`, and exits 1 at 38/39 on a copy with one `Блокер`
+  renamed `Blocker`.
+- **Блокер.** The repository gate `tests/testthat.R` never invokes the guard,
+  and no CI workflow exists (`.github/` is absent). Proof:
+  `grep -rn verify_roadmap_fields tests/testthat.R tests/testthat scripts/reproduce.R`
+  returns nothing, and `grep -rn ROADMAP tests/testthat.R tests/testthat scripts/reproduce.R`
+  returns nothing. Wiring it in is a code change, so this docs task records a
+  named blocker instead of fixing it.
+- **Следствие.** Field drift is still caught only by a manual run, and the
+  gate stays green on a drifted `ROADMAP.md`. A follow-up code task must add
+  the guard to `tests/testthat.R` or a CI job and keep a negative fixture.
+
 ## F-ROADMAP-FIELD-TAXONOMY-DUP-1 — the re-dispatch is measured; the merged taxonomy holds (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: roadmap worker.
