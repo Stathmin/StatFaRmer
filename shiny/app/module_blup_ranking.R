@@ -112,7 +112,7 @@ blupRankingUI <- function(id) {
             tags$ul(
               tags$li(strong("Input:"), " one row per plant from Growth Summaries (selected times only)."),
               tags$li(strong("Spatial:"), " optional per-table X/Y residualize before lmer."),
-              tags$li(strong("Model:"), " (1|genotype) + treatment FE (≥2 levels) + (1|repeat) + (1|table_no)."),
+              tags$li(strong("Model:"), " (1|genotype) + treatment FE (≥2 levels) + (1|repeat). (1|table_no), when present, is kept only if genotype and table are crossed; it is omitted when genotype is nested in table (the two effects are aliased)."),
               tags$li(strong("Single treatment:"), " genotype ranks still fill; Treatment panel stays empty until ≥2 levels."),
               tags$li(strong("Multi-time raw:"), " blocked — collapse in Growth Summaries first.")
             )
