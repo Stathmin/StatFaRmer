@@ -4,7 +4,7 @@
 .sf_dr_design_cols <- c(
   "unit", "V.T.R", "cultivar", "treatment", "repeat",
   "T:X:Y", "table_no", "pos_x", "pos_y",
-  "dbscan_cluster", "timestamp_group", "n_obs", "n_times"
+  "dbscan_cluster", "timestamp", "timestamp_group", "n_obs", "n_times"
 )
 
 .sf_dr_pc_names <- function(names_vec) {
