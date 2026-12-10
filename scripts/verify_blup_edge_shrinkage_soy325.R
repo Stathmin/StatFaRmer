@@ -43,19 +43,20 @@ model_df <- data.frame(
 )
 model_df <- model_df[stats::complete.cases(model_df), , drop = FALSE]
 
-# --- shipped path: BLUP via fitBlupModels(), BLUE via genotype fixed ---------
-fit <- fitBlupModels(
-  data = plants,
-  trait = metric_fit,
-  genotype_var = "cultivar",
-  treatment_var = "treatment",
-  repeat_var = "repeat",
-  table_var = "table_no",
-  apply_spatial = FALSE,
-  checks = NULL,
-  top_k = 0
-)
-stopifnot(isTRUE(fit$success))
+# --- pre-fix shipped path: BLUP with (1|cultivar)+(1|repeat)+(1|table_no) ----
+# fitBlupModels() now drops (1|table_no) when genotype is nested in table (this
+# finding's design). The historical numbers below describe that pre-fix model,
+# so fit it explicitly: BLUP via lme4, BLUE via genotype fixed.
+legacy <- suppressWarnings(lme4::lmer(
+  .y ~ (1 | .g) + (1 | .rep) + (1 | .tab),
+  data = model_df, REML = TRUE,
+  control = lme4::lmerControl(optimizer = "bobyqa", calc.derivs = FALSE)
+))
+legacy_vc <- as.data.frame(lme4::VarCorr(legacy))
+legacy_rr <- lme4::ranef(legacy, condVar = TRUE)$.g
+blup <- stats::setNames(as.numeric(legacy_rr[, 1L]), rownames(legacy_rr))
+legacy_se <- sqrt(as.numeric(attr(legacy_rr, "postVar")[1L, 1L, ]))
+names(legacy_se) <- rownames(legacy_rr)
 
 ctrl <- lme4::lmerControl(optimizer = "bobyqa", calc.derivs = FALSE)
 blue_fit <- suppressWarnings(lme4::lmer(
@@ -71,12 +72,10 @@ blue <- c(
   stats::setNames(fe[["(Intercept)"]] + gterms, names(gterms))
 )
 
-blup <- stats::setNames(fit$genotype_table$blup, fit$genotype_table$level)
-vg <- fit$varcomp$vcov[fit$varcomp$grp == "cultivar"]
-vt <- fit$varcomp$vcov[fit$varcomp$grp == "table_no"]
-ve <- fit$varcomp$vcov[fit$varcomp$grp == "Residual"]
-reliability <- 1 - fit$genotype_table$se^2 / vg
-names(reliability) <- fit$genotype_table$level
+vg <- legacy_vc$vcov[legacy_vc$grp == ".g"]
+vt <- legacy_vc$vcov[legacy_vc$grp == ".tab"]
+ve <- legacy_vc$vcov[legacy_vc$grp == "Residual"]
+reliability <- 1 - legacy_se^2 / vg
 
 g <- names(blup)
 blue_c <- blue[g] - mean(blue[g])

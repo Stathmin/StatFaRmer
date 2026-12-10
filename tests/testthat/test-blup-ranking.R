@@ -85,6 +85,48 @@ test_that("genotype_table matches committed expected RDS", {
   }
 })
 
+test_that("nested genotype design drops the table term instead of splitting variance", {
+  skip_if_not_installed("lme4")
+  # 2 tables x 3 cultivars x 3 plants: every cultivar occurs on one table only,
+  # so a table effect is aliased with genotype and cannot take its own variance.
+  df <- expand.grid(
+    plant = 1:3,
+    cultivar = paste0("cv", 1:6),
+    KEEP.OUT.ATTRS = FALSE,
+    stringsAsFactors = FALSE
+  )
+  df$table_no <- ifelse(as.integer(sub("cv", "", df$cultivar)) <= 3L, 1L, 2L)
+  df$mean <- 100 +
+    c(0, 40)[df$table_no] +
+    rep(c(0, 12, -9, 25, -15, 3), each = 3L) +
+    stats::rnorm(nrow(df), sd = 2)
+  df[["repeat"]] <- df$plant
+  df$treatment <- "ctrl"
+
+  out <- fitBlupModels(df, trait = "mean", apply_spatial = FALSE, top_k = 0)
+  expect_true(isTRUE(out$success))
+  expect_true(isTRUE(out$meta$geno_nested_in_table))
+  expect_false(isTRUE(out$meta$include_table_re))
+  expect_false("table_no" %in% out$varcomp$grp)
+  expect_false(grepl("table_no", out$formula, fixed = TRUE))
+  expect_match(out$meta$table_re_note, "aliased")
+
+  # Dropping the column from the data gives the same fit: no variance was split.
+  no_tab <- df[, setdiff(names(df), "table_no"), drop = FALSE]
+  out_notab <- fitBlupModels(no_tab, trait = "mean", apply_spatial = FALSE, top_k = 0)
+  vg <- function(x) x$varcomp$vcov[x$varcomp$grp == "cultivar"]
+  ve <- function(x) x$varcomp$vcov[x$varcomp$grp == "Residual"]
+  expect_equal(vg(out), vg(out_notab))
+  expect_equal(ve(out), ve(out_notab))
+  expect_equal(out$genotype_table$blup, out_notab$genotype_table$blup)
+
+  # Entry-mean H2 is reported beside the plot-basis h2.
+  expect_equal(out$r_bar, 3)
+  expect_equal(out$h2, vg(out) / (vg(out) + ve(out)))
+  expect_equal(out$h2_entry, vg(out) / (vg(out) + ve(out) / 3))
+  expect_gt(out$h2_entry, out$h2)
+})
+
 test_that("checks non-NULL yields Dunnett contrast data.frame", {
   skip_if_not_installed("lme4")
   skip_if_not_installed("emmeans")
