@@ -27,7 +27,7 @@ This one command rewrites this file and
 
 - **k = 11 components** for at least 90% variance; cumulative variance at k = **0.9137** (PC10 reaches 0.8968).
 - PC1 0.3127, PC2 0.1937, PC3 0.1447; PC1-PC3 cumulative 0.6512.
-- Runtime: collapse 31.8 s, reducer 0.2 s, whole command 33.4 s.
+- Runtime: collapse 33.1 s, reducer 0.1 s, whole command 34.3 s.
 - Dense loadings are broad: the largest |loading| on PC1-PC3 is 0.2950, so no trait passes 0.30 on any of the three.
 - Contract: `out$meta$trait_cols` contains no design IDs (`unit`, `V.T.R`, `v_t_r`, `cultivar`, `treatment`, `repeat`, `table_no`, `dbscan_cluster`, `timestamp`, `timestamp_group`, `genotype`, `g_alias`, `var`, `label`, `sort_name`, `outlier`); `out$plant_df_with_pcs` has 984 rows (one per plant) and keeps `unit` and `cultivar`. Assertions in the command enforce both.
 
@@ -88,6 +88,25 @@ The 2026 methods record treats sparse PCA as the interpretable answer to high-di
 
 - Sparse stopping rule: on the grid alpha = 0.005, 0.01, 0.015, 0.02, 0.0225, 0.025, 0.03, keep the sparsest valid fit whose 3-PC variance is at least 95% of the dense PCA 3-PC variance. Selected alpha = 0.0225, nonzero loadings 5/6/5, 3-PC variance 0.6211 vs dense 0.6512.
 - Sparse PC congruence with dense PC1-PC3: 0.982, 0.874, 0.896 (absolute correlation). The sparse axes recover the dense axes while naming 5/6/5 traits.
+
+### Verdict sensitivity
+
+The 95% variance floor is fixed; only the two post-hoc cutoffs move.
+
+| congruence floor | per-PC support cap | sparse verdict |
+|---|---:|---|
+| 0.80 | 4 | no |
+| 0.85 | 4 | no |
+| 0.90 | 4 | no |
+| 0.80 | 6 | yes |
+| 0.85 | 6 | yes |
+| 0.90 | 6 | no |
+| 0.80 | 8 | yes |
+| 0.85 | 8 | yes |
+| 0.90 | 8 | no |
+
+- Sparse verdict holds at congruence 0.85 with support caps 6 and 8, and at 0.80; it flips to no at a 4-trait cap or a 0.90 congruence floor (SPC2 congruence 0.874).
+- FA stays non-compact at the 0.4 and 0.5 salient cutoffs (53/59 traits); it would only flip at a 0.898 ratio, which is not a compactness claim.
 
 ### Sparse PC1-PC3 loadings
 

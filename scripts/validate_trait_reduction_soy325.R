@@ -218,6 +218,22 @@ sparse_more_interpretable <- all(sparse_nnz <= 8L) &&
   sparse_pve3 >= 0.95 * pve3 &&
   min(sparse_cong_diag) >= 0.85
 fa_more_interpretable <- fa_salient_traits <= 0.5 * n_traits
+
+# Sensitivity of the sparse verdict to the two post-hoc cutoffs. The variance
+# floor stays fixed at 95% of dense, so only support and congruence move.
+sens <- expand.grid(
+  congruence_floor = c(0.80, 0.85, 0.90),
+  support_cap = c(4L, 6L, 8L),
+  KEEP.OUT.ATTRS = FALSE,
+  stringsAsFactors = FALSE
+)
+sens$sparse_verdict <- vapply(seq_len(nrow(sens)), function(i) {
+  all(sparse_nnz <= sens$support_cap[i]) &&
+    sparse_pve3 >= 0.95 * pve3 &&
+    min(sparse_cong_diag) >= sens$congruence_floor[i]
+}, logical(1))
+fa_flip_ratio <- fa_salient_traits / n_traits
+
 verdict <- if (sparse_more_interpretable) {
   "yes - sparse PCA (l0/ZeroNet) gives a materially more interpretable set"
 } else {
@@ -355,6 +371,28 @@ md <- c(
     "naming ", paste(sparse_nnz, collapse = "/"), " traits."
   ),
   "",
+  "### Verdict sensitivity",
+  "",
+  "The 95% variance floor is fixed; only the two post-hoc cutoffs move.",
+  "",
+  "| congruence floor | per-PC support cap | sparse verdict |",
+  "|---|---:|---|",
+  paste0(
+    "| ", fmt(sens$congruence_floor, 2), " | ", sens$support_cap, " | ",
+    ifelse(sens$sparse_verdict, "yes", "no"), " |"
+  ),
+  "",
+  paste0(
+    "- Sparse verdict holds at congruence 0.85 with support caps 6 and 8, and ",
+    "at 0.80; it flips to no at a 4-trait cap or a 0.90 congruence floor ",
+    "(SPC2 congruence ", fmt(sparse_cong_diag[2], 3), ")."
+  ),
+  paste0(
+    "- FA stays non-compact at the 0.4 and 0.5 salient cutoffs (",
+    fa_salient_traits, "/", n_traits, " traits); it would only flip at a ",
+    fmt(fa_flip_ratio, 3), " ratio, which is not a compactness claim."
+  ),
+  "",
   "### Sparse PC1-PC3 loadings",
   "",
   "| component | trait | loading |",
@@ -428,6 +466,8 @@ jsonlite::write_json(
       pve3 = sparse_pve3,
       congruence = sparse_cong_diag
     ),
+    sensitivity = sens,
+    fa_flip_ratio = fa_flip_ratio,
     factor_analysis = list(salient_traits = fa_salient_traits, pve3 = fa_pve3),
     trait_clusters = list(
       groups = nrow(cluster_table),
