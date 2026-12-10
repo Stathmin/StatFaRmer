@@ -44,6 +44,7 @@ Register: [`docs/adr/README.md`](adr/README.md) — Nygard template, one record 
 | Artefact | Cited by | sha256 |
 | --- | --- | --- |
 | [`chore-statfarmer-2026-12-10.md`](metrics/chore-statfarmer-2026-12-10.md) | ROADMAP |  |
+| [`chore-statfarmer-20261210-2026-12-10.md`](metrics/chore-statfarmer-20261210-2026-12-10.md) | ROADMAP |  |
 | [`env-emmeans-missing-2026-12-10.md`](metrics/env-emmeans-missing-2026-12-10.md) | ROADMAP |  |
 | [`env-emmeans-missing-r1-2026-12-10.md`](metrics/env-emmeans-missing-r1-2026-12-10.md) | ROADMAP |  |
 | [`env-emmeans-missing-r2-2026-12-10.md`](metrics/env-emmeans-missing-r2-2026-12-10.md) | ROADMAP |  |
@@ -75,6 +76,8 @@ Register: [`docs/adr/README.md`](adr/README.md) — Nygard template, one record 
 | [`f-sf-blup-default-lane-claim-guard-01-limit-2026-12-10.md`](metrics/f-sf-blup-default-lane-claim-guard-01-limit-2026-12-10.md) | ROADMAP |  |
 | [`f-sf-blup-dr-row-stale-1-2026-12-10.md`](metrics/f-sf-blup-dr-row-stale-1-2026-12-10.md) | ROADMAP |  |
 | [`f-sf-blup-model-ident-01-2026-12-10.md`](metrics/f-sf-blup-model-ident-01-2026-12-10.md) | ROADMAP + scripts |  |
+| [`f-sf-blup-model-ident-01-3-2026-12-10.md`](metrics/f-sf-blup-model-ident-01-3-2026-12-10.md) | ROADMAP |  |
+| [`f-sf-blup-model-ident-01-4-2026-12-10.md`](metrics/f-sf-blup-model-ident-01-4-2026-12-10.md) | ROADMAP |  |
 | [`f-sf-blup-model-ident-row-01-2026-12-10.md`](metrics/f-sf-blup-model-ident-row-01-2026-12-10.md) | ROADMAP |  |
 | [`f-sf-blup-model-ident-row-02-2026-12-10.md`](metrics/f-sf-blup-model-ident-row-02-2026-12-10.md) | ROADMAP |  |
 | [`f-sf-blup-soy325-01-2026-12-10.md`](metrics/f-sf-blup-soy325-01-2026-12-10.md) | ROADMAP + scripts |  |
@@ -116,6 +119,8 @@ Register: [`docs/adr/README.md`](adr/README.md) — Nygard template, one record 
 | [`sf-blup-model-ident-row-2026-12-10.md`](metrics/sf-blup-model-ident-row-2026-12-10.md) | historical | 1143aa843336d108 |
 | [`sf-blup-soy325-2026-12-10.md`](metrics/sf-blup-soy325-2026-12-10.md) | ROADMAP + scripts |  |
 | [`sf-digital-move-2026-12-08.md`](metrics/sf-digital-move-2026-12-08.md) | ROADMAP |  |
+| [`sf-re-validator-decide-2026-12-10.md`](metrics/sf-re-validator-decide-2026-12-10.md) | ROADMAP |  |
+| [`sf-trait-reduction-k-decide-2026-12-10.md`](metrics/sf-trait-reduction-k-decide-2026-12-10.md) | ROADMAP |  |
 | [`sf-trait-reduction-soy325-2026-12-10.md`](metrics/sf-trait-reduction-soy325-2026-12-10.md) | ROADMAP + tests + scripts |  |
 | [`signal-2026-12-08-s1-locale.json`](metrics/signal-2026-12-08-s1-locale.json) | historical | d354f7a65786bab3 |
 | [`signal-2026-12-08-s2-estimability.json`](metrics/signal-2026-12-08-s2-estimability.json) | historical | 866de1224c9bcbb3 |

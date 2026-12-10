@@ -217,15 +217,19 @@ C-WORKTREE-BUDGET, T-DOCS-SLIM, C-MAIN-SYNC). Housekeeping only: no feature.
   sourced. Local `main` fast-forwarded to `origin/main` `4d5f1b0`. Nothing was
   deleted and no branch was switched. Evidence:
   `docs/metrics/chore-statfarmer-2026-12-10.md`.
-- **Проверка.** Tree clean at start (0 dirty, 0 untracked); 1 worktree at an
-  existing path (budget 8); 3 local branches, all 0 commits ahead of
-  `origin/main`; `origin/feat/soy325-temporal-dr-biology` is ahead 4 (46 files,
-  last commit 2026-11-02) and is named as a blocker in the record; no ignored
-  directory above 100 MB (largest `data` 30 MB); 102 R files parse with 0
-  errors; 78 metrics artefacts, 16 without a direct citation and marked
-  historical; 4 ADRs with all four headings; 100 INDEX links resolve, 0 broken;
-  `verify_adr_register.R`, `verify_roadmap_fields.R` and
-  `verify_blup_board_claims.R` exit 0.
+- **Проверка.** On the audit base `4d5f1b0`: tree clean at start (0 dirty, 0
+  untracked); 1 worktree at an existing path (budget 8); 3 local branches, all
+  0 commits ahead of `origin/main`; no ignored directory above 100 MB (largest
+  `data` 30 MB); 102 R files parse with 0 errors; 78 metrics artefacts, 16
+  without a direct citation and marked historical; 4 ADRs with all four
+  headings; 100 INDEX links resolve, 0 broken. Re-measured on `origin/main`
+  `ff47e02` (22 commits later, index hand-maintained): the tree and worktree
+  facts hold, 12 local branches all 0 ahead, 104 R files parse with 0 errors,
+  the 16 historical rows still hash-match, and the index is 110 rows / 111
+  links / 89 metrics (73 cited) after the two unrouted metrics files and the
+  three close records gained rows. `verify_adr_register.R`,
+  `verify_roadmap_fields.R` and `verify_blup_board_claims.R` exit 0;
+  `test-blup-board-claims.R` passes 24.
 - **Блокер.** None for the audit. `random_effects_validator.R` was unwired; it is
   sourced now and the decision is closed in
   `CHORE-STATFARMER-20261210-DEAD-RE-VALIDATOR` below. The remote
@@ -239,6 +243,14 @@ C-WORKTREE-BUDGET, T-DOCS-SLIM, C-MAIN-SYNC). Housekeeping only: no feature.
 Acceptance: each of the ten items has a state (fixed / task / not applicable)
 with one line of evidence in `docs/metrics/chore-statfarmer-2026-12-10.md`; the
 tree is clean; the worktree gate is green; targeted checks pass.
+
+Closed again on 2026-12-10 as already implemented: the seam above is on
+`origin/main`, so this pass adds no audit code. The board-facing record is
+`docs/metrics/chore-statfarmer-20261210-2026-12-10.md` (the id-carrying path
+differs from the canonical audit name); it names the drift between the audit
+base and `ff47e02` and fixes the two index orphans
+(`sf-re-validator-decide-2026-12-10.md`, `sf-trait-reduction-k-decide-2026-12-10.md`)
+that had no row.
 
 ## CHORE-STATFARMER-20261210-DEAD-RE-VALIDATOR — the blocking-validation module was never sourced (2026-12-10)
 
@@ -677,6 +689,17 @@ the named commands on both lanes (spatial off and the app-default spatial on);
 the record names the component as cultivar+batch, not genetic; the shipped
 "About" text matches the conditional table term; the record is
 `docs/metrics/f-sf-blup-model-ident-01-2026-12-10.md`.
+
+Closed 2026-12-10 as already implemented, with no model change: the two
+sub-findings are covered by the lane split and the naming above.
+`F-SF-BLUP-MODEL-IDENT-01-3` (the shipped lane is the spatial-on default set at
+`shiny/app/module_blup_ranking.R:65`; `851.013`/`0.932035` is lane A and
+`243.138`/`0.814319` is the shipped lane B) and `F-SF-BLUP-MODEL-IDENT-01-4`
+(`851.013` and `243.138` are genotype+batch, design H², not genetic variance)
+were re-checked on `origin/main` `ff47e02`. Records:
+`docs/metrics/f-sf-blup-model-ident-01-3-2026-12-10.md` and
+`docs/metrics/f-sf-blup-model-ident-01-4-2026-12-10.md`; both re-ran the check
+scripts with no drift.
 
 ## F-SF-BLUP-DR-ROW-STALE-1 — the "28 sections" acceptance is base-relative, measured on three trees (2026-12-10)
 
