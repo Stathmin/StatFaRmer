@@ -3,6 +3,44 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-SF-BLUP-BOARD-CLAIM-GUARD-01 — the board BLUP claims are now guarded by executable checks (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: documentation worker.
+
+Orchestrator finding from `SF-BLUP-BOARD-CLAIM-GUARD`: before the guard,
+`ROADMAP.md` was the only protection against a later row re-quoting the
+superseded 0.909 entry-mean H2 or reopening the BLUP model decision; nothing
+failed the gate on that drift. This row re-verifies the guard on the merged
+board and records what each drift does.
+
+- **Правка.** No code change: `scripts/verify_blup_board_claims.R`,
+  `tests/testthat/test-blup-board-claims.R` and the `tests/testthat.R` wiring
+  are already at `origin/main` `6eaae32` (`a02fb09`, `4ded0fd`). This row adds
+  the board section and the measured record
+  `docs/metrics/f-sf-blup-board-claim-guard-01-2026-12-10.md`.
+- **Проверка.** `/opt/R-4.6.1/bin/Rscript scripts/verify_blup_board_claims.R`
+  exits 0 on the live board and prints `blup model sections: 1`, `model
+  decision lines: 0`, `stale 0.909 sections: 0`, `model quotes: 2 of 2`,
+  `lane B quotes: 3 of 3`, `lane B app default: present`. A probe runs each
+  drift on a mutated copy: missing model heading, a reopened decision line, an
+  unlabelled 0.909 section and a model section without 851.013 each print
+  their drift count and exit 1, and the two lane-B drifts (dropped 0.814319,
+  dropped `app default`) also exit 1. `Rscript
+  tests/testthat/test-blup-board-claims.R` exits 0 with seven cases and 24
+  assertions; `grep -c verify_blup_board_claims tests/testthat.R` is 1, so the
+  guard runs before `test_dir()`.
+- **Блокер.** None. The guard is a board check: it reads only `ROADMAP.md` and
+  cannot see a source change, by design; that limit is recorded separately in
+  `F-SF-BLUP-DEFAULT-LANE-CLAIM-GUARD-01-LIMIT`.
+- **Следствие.** A later row that re-quotes the superseded H2 or reopens the
+  model decision now fails the gate with a named token instead of relying on
+  the prose. The full gate was last measured at FAIL 0 / PASS 510 on the guard
+  branch; this row re-runs only the guard and its test file.
+
+Acceptance: the guard exits 0 on the live board with `model quotes: 2 of 2`,
+each of the four named drifts exits 1, the test file exits 0, and the record is
+`docs/metrics/f-sf-blup-board-claim-guard-01-2026-12-10.md`.
+
 ## SF-TRAIT-REDUCTION-SOY325 — trait reduction validated on the real 325-cultivar soybean screen (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: stats worker.
