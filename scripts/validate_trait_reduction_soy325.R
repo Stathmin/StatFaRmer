@@ -323,7 +323,7 @@ md <- c(
   "|---|---:|---:|---:|---:|",
   paste0(
     "| dense PCA (shipped) | 3 | 0 per PC (max abs loading ",
-    fmt(max_abs_loading, 3), ") | 59 | ", fmt(pve3, 4), " |"
+    fmt(max_abs_loading, 3), ") | ", n_traits, " | ", fmt(pve3, 4), " |"
   ),
   paste0(
     "| sparse PCA, l0/ZeroNet, alpha = ", fmt(sparse_alpha, 4),
