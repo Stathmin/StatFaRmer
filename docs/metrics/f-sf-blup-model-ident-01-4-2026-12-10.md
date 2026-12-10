@@ -41,24 +41,32 @@ the same commit `68e82f6` (ancestor of `origin/main`).
 Re-run on this tree:
 
 ```console
-$ TMPDIR=/tmp/opencode/rtmp /opt/R-4.6.1/bin/Rscript scripts/verify_blup_edge_shrinkage_soy325.R
+$ TMPDIR=/tmp/opencode/rtmp /opt/R-4.6.1/bin/Rscript scripts/verify_blup_edge_shrinkage_soy325.R | sed -n '/== design ==/,/relative gap/p'
+== design ==
+table levels: collapsed 42  model rows 41
+tables: 41  table sizes: 15 - 24  mean 23.78
+plants per cultivar: 3 - 3
+tables per cultivar: max 1
 fixed design ~ cultivar + table: ncol 365  rank 325  deficiency 40
+fixed .g + .tab fit: fixed-effect model matrix is rank deficient so dropping 40 columns / coefficients
+
+== variance split ==
 shipped (1|cultivar)+(1|table_no): vg 618.781  vt 240.454  sum 859.236
 nested (1|table)+(1|table:cultivar): vg 618.782  vt 240.454
 no-table (1|cultivar)+(1|repeat):    vg 851.013
 relative gap between sum and no-table vg: 0.97 %
+$ TMPDIR=/tmp/opencode/rtmp /opt/R-4.6.1/bin/Rscript scripts/verify_blup_edge_shrinkage_soy325.R | grep 'cor(BLUP-BLUE'
 cor(BLUP-BLUE, table ranef): -0.9866
 ```
 
-The argument, restated so it cannot be re-read as genetics: every cultivar
-occurs on exactly one table (`tables per cultivar: max 1`), so a table main
-effect is aliased with genotype — the fixed design `~ cultivar + table` is rank
-deficient by 40. The pre-fix split `618.781 + 240.454 = 859.236` is 0.97% from
-the no-table `851.013`, and the 240.454 table share is about 28% of the pre-fix
-"cultivar" component. Dropping the term removes the arbitrary ridge allocation
-and the table-induced reordering (rho 0.888, 14/20 top-20 overlap pre-fix), not
-the confounding: both lanes fit `(1|cultivar)` as genotype+batch, so their `h2`
-and `h2_entry` are design H², not narrow-sense genetic H².
+Every cultivar sits on exactly one table (`tables per cultivar: max 1`), so the
+table main effect is aliased with genotype and the 240.454 share is about 28%
+of the pre-fix "cultivar" component. Dropping the term removes the arbitrary
+ridge allocation and the table-induced reordering, not the confounding: both
+lanes fit `(1|cultivar)` as genotype+batch, so their `h2` and `h2_entry` are
+design H², not narrow-sense genetic H². The full aliasing argument and the
+pre-fix rank correlation are in
+[`f-sf-blup-model-ident-01-2026-12-10.md`](f-sf-blup-model-ident-01-2026-12-10.md).
 
 ## Drift
 

@@ -217,19 +217,22 @@ C-WORKTREE-BUDGET, T-DOCS-SLIM, C-MAIN-SYNC). Housekeeping only: no feature.
   sourced. Local `main` fast-forwarded to `origin/main` `4d5f1b0`. Nothing was
   deleted and no branch was switched. Evidence:
   `docs/metrics/chore-statfarmer-2026-12-10.md`.
-- **Проверка.** On the audit base `4d5f1b0`: tree clean at start (0 dirty, 0
-  untracked); 1 worktree at an existing path (budget 8); 3 local branches, all
-  0 commits ahead of `origin/main`; no ignored directory above 100 MB (largest
-  `data` 30 MB); 102 R files parse with 0 errors; 78 metrics artefacts, 16
-  without a direct citation and marked historical; 4 ADRs with all four
-  headings; 100 INDEX links resolve, 0 broken. Re-measured on `origin/main`
-  `ff47e02` (22 commits later, index hand-maintained): the tree and worktree
-  facts hold, 12 local branches all 0 ahead, 104 R files parse with 0 errors,
-  the 16 historical rows still hash-match, and the index is 110 rows / 111
-  links / 89 metrics (73 cited) after the two unrouted metrics files and the
-  three close records gained rows. `verify_adr_register.R`,
-  `verify_roadmap_fields.R` and `verify_blup_board_claims.R` exit 0;
-  `test-blup-board-claims.R` passes 24.
+- **Проверка.** On the audit base `4d5f1b0` the first-pass index had 99 rows
+  (17 docs, 4 ADRs, 78 metrics), 100 links, 0 broken, 62 direct citations (16
+  uncited, unmarked) and **0** `historical` rows; the 16 historical rows with
+  sha256 and the corrected 17/4/78 split are the rework `de35a90`, which is what
+  the record reports.
+  Otherwise: tree clean at start (0 dirty, 0 untracked); 1 worktree at an
+  existing path (budget 8); 3 local branches, all 0 commits ahead of
+  `origin/main`; no ignored directory above 100 MB (largest `data` 30 MB); 102
+  R files parse with 0 errors. Re-measured on `origin/main` `ff47e02` (22
+  commits later, index hand-maintained): same tree and worktree facts, 12 local
+  branches all 0 ahead, 104 R files parse with 0 errors, 105 rows / 106 links /
+  84 metrics / 68 cited / 16 historical rows still hash-matching. After this
+  pass the branch index is 110 rows / 111 links / 89 metrics / 73 cited, once
+  the two unrouted metrics files and the three close records gained rows.
+  `verify_adr_register.R`, `verify_roadmap_fields.R` and
+  `verify_blup_board_claims.R` exit 0; `test-blup-board-claims.R` passes 24.
 - **Блокер.** None for the audit. `random_effects_validator.R` was unwired; it is
   sourced now and the decision is closed in
   `CHORE-STATFARMER-20261210-DEAD-RE-VALIDATOR` below. The remote
