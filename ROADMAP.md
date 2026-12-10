@@ -33,6 +33,33 @@ existing check is a code change beyond this docs task.
 - **Следствие.** Field drift is still caught only by a manual run, and the
   gate stays green on a drifted `ROADMAP.md`. A follow-up code task must add
   the guard to `tests/testthat.R` or a CI job and keep a negative fixture.
+## F-ROADMAP-FIELD-TAXONOMY-DUP-2 — the dispatch defect repeats; the guarded board holds (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: roadmap worker.
+
+Orchestrator finding from `F-ROADMAP-FIELD-TAXONOMY-DUP`: the conductor
+removed the duplicate from the queue at 01:39, yet `plan-status.json` recorded
+it dispatched at 03:42:56, and the plan file rewritten at 04:48 lists it again.
+This run measures that repeat and the merged property; it does not repeat the
+rewrite.
+
+- **Правка.** No rewrite and no script change: `scripts/verify_roadmap_fields.R`
+  and its gate test are already on `origin/main` `80c75b3`. This section is the
+  only addition from this task.
+- **Проверка.** `/opt/R-4.6.1/bin/Rscript scripts/verify_roadmap_fields.R`
+  exits 0 on `80c75b3` with 41 sections, 41 uniform, each of
+  Правка/Проверка/Блокер/Следствие 41, and 42/42 after this row;
+  `testthat::test_file('tests/testthat/test-roadmap-fields.R')` passes. Queue:
+  13 `plan-status.json` entries for the duplicate family, 12 dispatched
+  (DUP and DUP-1 done, DUP-2 running as
+  `ses_da25b3859ffeokCFnpfXlGovmJ` at 04:49:50, DUP-3 pending). Evidence:
+  `docs/metrics/f-roadmap-field-taxonomy-dup-2-2026-12-10.md`.
+- **Блокер.** None for the documentation property. The dispatch defect is
+  queue tooling outside this repo; it is recorded here, not fixed here.
+- **Следствие.** The guarded board still holds at 42/42; the duplicate family
+  has consumed 12 dispatched sessions for one merged measurement, and DUP-3
+  is still queued.
+
 ## F-ROADMAP-FIELD-TAXONOMY-DUP-1-GUARD-1 — the field guard now runs in the gate (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: roadmap worker.
