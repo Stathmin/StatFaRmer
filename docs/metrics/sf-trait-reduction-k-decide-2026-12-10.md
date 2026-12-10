@@ -62,13 +62,23 @@ decision: dense
 
 | metric | k90 | cum90 | n_complete |
 |--------|-----|-------|------------|
-| mean   | 11  | 0.9137 | 984 |
+| mean   | 11  | 0.9137 | 970 |
 | auc    | 10  | 0.9090 | 984 |
 | peak   | 16  | 0.9068 | 970 |
 
-`n_complete` is quoted from the parent record
-(`f-sf-trait-reduction-soy325-02`); the script prints only the machine-checkable
-lines required by the task and computes `n_complete` internally.
+`n_complete` is measured by the script (`results$n_complete`), quoted from the
+one-off check below. The earlier version of this table said 984 for `mean`,
+which is the plant count; the mean collapse has 970 complete cases.
+
+```sh
+/opt/R-4.6.1/bin/Rscript -e 'source("scripts/verify_trait_reduction_k_choice.R"); for (z in results) cat(sprintf("n_complete %s: %d\n", z$metric, z$n_complete))'
+```
+
+```text
+n_complete mean: 970
+n_complete auc: 984
+n_complete peak: 970
+```
 
 The mean and peak rows reproduce `docs/metrics/f-sf-trait-reduction-soy325-02-2026-12-10.md`
 (11 / 0.9137 and 16 / 0.9068, peak on 970 complete cases). The auc row prints
@@ -128,12 +138,13 @@ grep -c '^## SF-TRAIT-REDUCTION-K-DECIDE' ROADMAP.md
 ```
 
 ```text
-[ FAIL 0 | WARN 1 | SKIP 0 | PASS 531 ]
+[ FAIL 0 | WARN 1 | SKIP 0 | PASS 549 ]
 ```
 
-The `WARN 1` is the pre-existing suite warning; the count matches the
-2026-12-10 13:38 measurement (531). `scripts/verify_roadmap_fields.R` reports
-60/60 sections with all four fields.
+The `WARN 1` is the pre-existing suite warning; 531 is this row's original
+count, and 549 is the rework run on a tree that already contains the 18
+`SF-RE-VALIDATOR-DECIDE` assertions merged into `main`. `scripts/verify_roadmap_fields.R`
+reports 60/60 sections with all four fields.
 
 ## Files
 
