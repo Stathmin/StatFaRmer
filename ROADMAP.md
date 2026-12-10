@@ -3,6 +3,39 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## TESTTHAT-EXIT-CODE — the red-suite exit code is already fixed; measured per case (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: environment worker.
+
+Orchestrator finding from `SF-BLUP-DR-ROW: Record BLUP and trait reduction in
+ROADMAP with acceptance`: `test_dir()` used `stop_on_failure = FALSE` and the
+entrypoint discarded the result, so a seven-failure suite exited 0. The defect
+is real but already closed: `37f4e03` (`F-ENV-PSYCH-MISSING-03`) replaced the
+discarded call with an explicit `quit(status = 1)`, and the row
+`ENV-PSYCH-MISSING-03` below records it. This row does not rewrite the fix; it
+re-measures the current `main` with the pinned interpreter and records the
+re-dispatch.
+
+- **Правка.** Documentation only: this row plus
+  `docs/metrics/testthat-exit-code-2026-12-10.md`. `tests/testthat.R` is
+  already the fixed entrypoint (`37f4e03`); no test, script, config or
+  dependency changes.
+- **Проверка.** `/opt/R-4.6.1/bin/Rscript tests/testthat.R` on this branch
+  prints `[ FAIL 0 | WARN 1 | SKIP 1 | PASS 463 ]` and exits 0. The same real
+  entrypoint on three controlled trees under
+  `/tmp/opencode/testthat-exit-code/cases` gives exit 1 / 1 / 0 for
+  fail / error / green, against the pre-fix entrypoint
+  (`37f4e03^:tests/testthat.R`) which gives exit 0 / 0 / 0 for the same
+  trees: red detection 2/2 after, 0/2 before, no false positive. Evidence:
+  `docs/metrics/testthat-exit-code-2026-12-10.md`.
+- **Блокер.** None. The 7 failures from the original run were the missing
+  `psych` package (`ENV-PSYCH-MISSING`), fixed by `686bf44`; the current suite
+  is green, so the exit-1 path is proved on controlled failing and erroring
+  trees instead of by re-triggering the incident.
+- **Следствие.** The finding is closed by the merged fix and this re-measured
+  proof; an exit-code-only CI gate now rejects a red suite. No code path
+  changed in this run, so the suite's pass/fail decision is untouched.
+
 ## F-ROADMAP-FIELD-TAXONOMY-DUP-3-1 — the merged DUP row states the symlink direction backwards (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: roadmap worker.
