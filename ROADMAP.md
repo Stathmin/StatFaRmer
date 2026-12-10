@@ -3,6 +3,38 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## ENV-EMMEANS-MISSING-R1 — a full `/tmp` makes Rscript exit 0 with empty stdout (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: environment worker.
+
+`/tmp` is a 15 GB tmpfs and `/tmp/opencode` filled it to 100%. R creates
+`tempdir()` before it evaluates anything, so `Rscript -e ...` printed nothing,
+wrote nothing and exited 0; every literal probe command in a metrics artefact
+returned 0 bytes, and a `testthat` file reported success from an empty run.
+
+- **Правка.** No repo code changed. The defect is reproduced on a 256 K
+  scratch tmpfs (`mount -t tmpfs -o size=256k`) with `TMPDIR` on it, and shown
+  gone with `TMPDIR=/var/tmp/r1-tmp` on the disk partition. Nothing under
+  `/tmp` was deleted: `/tmp/opencode` belongs to the running night
+  orchestration and removing 14 G of in-flight files is destructive.
+  Evidence: `docs/metrics/env-emmeans-missing-r1-2026-12-10.md`.
+- **Проверка.** `TMPDIR=/var/tmp/r1-full Rscript -e 'cat("hello\n")'` → exit 0,
+  0 stdout bytes, 0 stderr bytes; the same with `test_file(...)` → exit 0,
+  0 bytes. `TMPDIR=/var/tmp/r1-tmp` → `hello` + `tempdir:
+  /var/tmp/r1-tmp/RtmpOYniV2` (43 bytes). Host `df -h /tmp` → 15 G, 14 G used,
+  743 M avail, 96%; `du -sh /tmp/opencode` → 14 G (`rt` 5.9 G,
+  `f0214-marker-test.db` 1.5 G).
+- **Блокер.** None for the finding. `/tmp` stays a 15 GB tmpfs with 743 M
+  headroom and `/tmp/opencode` still holds 14 G; a run that starts while it is
+  full silently reports success again.
+- **Следствие.** R work must carry `TMPDIR` on the disk partition until the
+  tmpfs is drained. No gate script pins `TMPDIR` today, so the empty-report
+  path is still reachable from a normal `Rscript tests/testthat.R` call.
+
+Acceptance: the artefact reproduces the defect with the exact command it names
+(256 K tmpfs at 100%, `TMPDIR` on it, exit 0 with 0 stdout bytes) and shows it
+gone under a disk-backed `TMPDIR`.
+
 ## CHORE-StatFaRmer-20261210 — weekly chore: tree, worktrees, debt, junk, lint, docs, artefacts, README, dead code (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: housekeeping worker.
