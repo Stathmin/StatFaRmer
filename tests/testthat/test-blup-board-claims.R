@@ -40,7 +40,7 @@ test_that("the live board keeps one closed BLUP model claim", {
 
 test_that("a missing model section fails the guard", {
   lines <- readLines(file.path(sf_repo_root(), "ROADMAP.md"), warn = FALSE)
-  i <- grep("^## .*SF-BLUP-MODEL-IDENT", lines)[1]
+  i <- grep("^## .*SF-BLUP-MODEL-IDENT-01 ", lines)[1]
   expect_false(is.na(i))
   lines[i] <- sub("SF-BLUP-MODEL-IDENT", "SF-BLUP-MODEL", lines[i], fixed = TRUE)
 
@@ -70,7 +70,7 @@ test_that("an unlabelled pre-fix 0.909 fails the guard", {
 
 test_that("a model section without the identified numbers fails the guard", {
   lines <- readLines(file.path(sf_repo_root(), "ROADMAP.md"), warn = FALSE)
-  i <- grep("^## .*SF-BLUP-MODEL-IDENT", lines)[1]
+  i <- grep("^## .*SF-BLUP-MODEL-IDENT-01 ", lines)[1]
   end <- grep("^## ", lines)
   end <- end[end > i][1] - 1L
   body <- seq.int(i, end)
@@ -83,7 +83,7 @@ test_that("a model section without the identified numbers fails the guard", {
 
 test_that("a model section without the shipped lane-B H2 fails the guard", {
   lines <- readLines(file.path(sf_repo_root(), "ROADMAP.md"), warn = FALSE)
-  i <- grep("^## .*SF-BLUP-MODEL-IDENT", lines)[1]
+  i <- grep("^## .*SF-BLUP-MODEL-IDENT-01 ", lines)[1]
   end <- grep("^## ", lines)
   end <- end[end > i][1] - 1L
   body <- seq.int(i, end)
@@ -98,7 +98,7 @@ test_that("a model section without the shipped lane-B H2 fails the guard", {
 
 test_that("a model section without the app-default label fails the guard", {
   lines <- readLines(file.path(sf_repo_root(), "ROADMAP.md"), warn = FALSE)
-  i <- grep("^## .*SF-BLUP-MODEL-IDENT", lines)[1]
+  i <- grep("^## .*SF-BLUP-MODEL-IDENT-01 ", lines)[1]
   end <- grep("^## ", lines)
   end <- end[end > i][1] - 1L
   body <- seq.int(i, end)

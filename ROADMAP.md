@@ -3,6 +3,46 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-SF-BLUP-MODEL-IDENT-ROW-02 — the `h2_entry`/`r_bar` API question is closed independently of the table term (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: documentation worker.
+
+Orchestrator finding from `SF-BLUP-MODEL-IDENT-ROW`: the row still said callers
+must derive `h2_entry`/`r_bar` because a model decision was pending; the shipped
+`fitBlupModels()` returns both, so that text was stale independently of the
+`(1|table_no)` question.
+
+- **Правка.** No code change: `shiny/common/blup_ranking.R` already computes
+  `r_bar` (harmonic mean of plants per genotype, lines 556-561) and `h2_entry`
+  (lines 563-568) and returns both beside `h2` (lines 626-627), and the roxygen
+  header names them (line 291). The stale paragraph survived in the evidence
+  record `docs/metrics/f-sf-blup-soy325-03-2026-12-10.md`, which still asked
+  whether the function should return the pair and told callers to derive it;
+  it now marks the question closed in a paraphrase. The board guard was narrowed
+  so a `-ROW-*` reconciliation section is not counted as a second model
+  definition: `scripts/verify_blup_board_claims.R` excludes
+  `SF-BLUP-MODEL-IDENT-ROW` headers before the one-section assertion, and the
+  four guard tests target `SF-BLUP-MODEL-IDENT-01` explicitly.
+- **Проверка.** `/opt/R-4.6.1/bin/Rscript scripts/verify_blup_model_ident_soy325.R`
+  exits 0 with `ALL CHECKS PASSED` and prints `r_bar: 3.000000`,
+  `h2 plot basis: 0.820504`, `h2 entry mean: 0.932035` (lane A) and
+  `0.593803` / `0.814319` (lane B). `grep -c 'callers must derive'` on the
+  evidence record is 0 after the edit; the board row
+  `F-SF-BLUP-SOY325-03` already carried the closed wording at base.
+  `scripts/verify_blup_board_claims.R` exits 0 with `blup model sections: 1`,
+  `model quotes: 2 of 2`, `lane B quotes: 3 of 3`; the guard file runs
+  `FAIL 0 | WARN 0 | SKIP 0 | PASS 24`. Evidence:
+  `docs/metrics/f-sf-blup-model-ident-row-02-2026-12-10.md`.
+- **Блокер.** None.
+- **Следствие.** The API question is closed on code, board and evidence record;
+  a caller reads `h2_entry` and `r_bar` from the fit result and does not
+  recompute them from `varcomp`. The stale text was independent of the model
+  change: it would have been wrong even with `(1|table_no)` still in the formula.
+
+Acceptance: closed with a measured artefact; the source lines, the verifier
+output and the zero count for the stale phrase are quoted in
+`docs/metrics/f-sf-blup-model-ident-row-02-2026-12-10.md`.
+
 ## F-SF-BLUP-BOARD-CLAIM-GUARD-01 — the board BLUP claims are now guarded by executable checks (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: documentation worker.
