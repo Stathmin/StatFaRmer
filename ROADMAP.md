@@ -3,6 +3,43 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## SF-ADR-BACKFILL — four decisions moved from the board into an ADR register (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: documentation worker.
+
+StatFaRmer had no `docs/adr/`. Four decisions that govern code lived only in
+this file and in `docs/plans/2026-12-08-s1-s4-phenotype-api.md`: the S1
+six-column phenotype contract, the C-locale radix sort, the I2 four-stage run
+registry and the REML ICC for unbalanced scans. A reader could see what changed
+and how it was checked, but not why the design is what it is, so a later worker
+could reopen a closed question. This row adds the register and does not change
+any code, test, script, config or dependency.
+
+- **Правка.** Documentation only: `docs/adr/README.md` (chosen template plus the
+  four-record index), `docs/adr/ADR-0001-s1-six-column-phenotype-contract.md`,
+  `docs/adr/ADR-0002-c-locale-radix-sort.md`,
+  `docs/adr/ADR-0003-i2-four-stage-run-registry.md`,
+  `docs/adr/ADR-0004-reml-icc-unbalanced-scans.md`, and this row. The artefact
+  at `docs/metrics/sf-adr-backfill-2026-12-09.md` records the standard chosen,
+  the five `sha256` values and the commands.
+- **Проверка.** `/opt/R-4.6.1/bin/Rscript scripts/verify_roadmap_fields.R`
+  exits 0 at 46/46 uniform, each label 46/46. `ls docs/adr/ADR-*.md | wc -l`
+  gives 4; each record has `Status`, `Context`, `Decision` and `Consequences`,
+  names its `R/` file and `tests/testthat/` file, and quotes the matching
+  heading of this board. Every README link resolves to one of the four files.
+  `testthat::test_file()` on `test-sf-export-gwas.R`,
+  `test-sf-project-manifest.R`, `test-sf-run.R` and
+  `test-sf-repeatability-reml.R` passes, so each record still describes the
+  code it governs. Evidence: `docs/metrics/sf-adr-backfill-2026-12-09.md`.
+- **Блокер.** None. The decisions were already accepted and merged; the only
+  gap was that no record stated the rationale, and the source facts for all
+  four are in this file plus the merger commits, so nothing had to be
+  re-decided.
+- **Следствие.** The register is now the place a new worker reads before
+  reopening a contract, a sort order, a stage order or an estimator; the board
+  stays the place to see state and proof, and each ADR names the board heading
+  so the two cannot drift silently.
+
 ## TESTTHAT-EXIT-CODE — the red-suite exit code is already fixed; measured per case (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: environment worker.
