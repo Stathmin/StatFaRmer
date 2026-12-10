@@ -17,6 +17,19 @@ if (!is.null(adr_status) && adr_status != 0L) {
   quit(save = "no", status = 1)
 }
 
+# SF-BLUP-BOARD-CLAIM-GUARD: fail the gate when the board re-quotes the
+# superseded 0.909 H2 or reopens the BLUP model decision.
+blup_guard <- system2(
+  file.path(R.home("bin"), "Rscript"),
+  file.path("scripts", "verify_blup_board_claims.R"),
+  stdout = TRUE, stderr = TRUE
+)
+blup_status <- attr(blup_guard, "status")
+if (!is.null(blup_status) && blup_status != 0L) {
+  cat(blup_guard, sep = "\n")
+  quit(save = "no", status = 1)
+}
+
 results <- test_dir(
   path = file.path("tests", "testthat"),
   reporter = "progress",
