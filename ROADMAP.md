@@ -3,6 +3,66 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## CHORE-StatFaRmer-20261210 — weekly chore: tree, worktrees, debt, junk, lint, docs, artefacts, README, dead code (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: housekeeping worker.
+
+Ten-item audit recovered from the programme rules (C-HOUSEKEEPING-AUDIT,
+C-WORKTREE-BUDGET, T-DOCS-SLIM, C-MAIN-SYNC). Housekeeping only: no feature.
+
+- **Правка.** Added `docs/INDEX.md` (every doc, ADR and metrics artefact; the
+  six uncited records are marked historical with their sha256) and registered
+  `CHORE-STATFARMER-20261210-DEAD-RE-VALIDATOR` for the one module that is never
+  sourced. Local `main` fast-forwarded to `origin/main` `783a0ec`. Nothing was
+  deleted and no branch was switched. Evidence:
+  `docs/metrics/chore-statfarmer-2026-12-10.md`.
+- **Проверка.** Tree clean at start (0 dirty, 0 untracked); 1 worktree at an
+  existing path (budget 8); 45 local branches, every one 0 commits ahead of
+  `origin/main`; no ignored directory above 100 MB (largest `data` 30 MB); 102 R
+  files parse with 0 errors; 77 metrics artefacts, 6 uncited and marked
+  historical; 4 ADRs with all four headings; 99 INDEX links resolve, 0 broken;
+  `verify_adr_register.R`, `verify_roadmap_fields.R` and
+  `verify_blup_board_claims.R` exit 0.
+- **Блокер.** None for the audit. The dead `random_effects_validator.R` needs a
+  behaviour decision, so it is a separate open row, not a quiet edit.
+- **Следствие.** The docs index is hand-maintained: a new doc adds its row in
+  the same commit. README carries no measured counts (only versions and links),
+  so item 8 is not applicable; the repo is not an R package, so there is no
+  vignette count to hold.
+
+Acceptance: each of the ten items has a state (fixed / task / not applicable)
+with one line of evidence in `docs/metrics/chore-statfarmer-2026-12-10.md`; the
+tree is clean; the worktree gate is green; targeted checks pass.
+
+## CHORE-STATFARMER-20261210-DEAD-RE-VALIDATOR — the blocking-validation module is never sourced (2026-12-10)
+
+**Status: open.** Owner: stats worker.
+
+Found by the weekly chore: `shiny/common/random_effects_validator.R` defines
+`buildValidatedRandomEffects()`, and `shiny/common/model_resolver.R` calls it
+behind `exists(..., mode = "function")`. Nothing ever sources the file, so the
+guard is always false and the direct `(1|blocking)` fallback runs;
+`internal/statfarmer-feature-seams.md` still describes the validation as active.
+
+- **Правка.** Not made in the chore branch: wiring the module changes model
+  selection (blocking factors with fewer than 3 levels would be dropped and
+  `lmer` disabled), and deleting it removes a documented seam. The chore records
+  the finding and leaves the decision to a stats row.
+- **Проверка.** `grep -rn 'random_effects_validator' shiny` returns only the
+  file itself; no `source()` or `src()` names it, and
+  `grep -rn 'buildValidatedRandomEffects' .` returns `model_resolver.R:114-115`
+  plus the internal doc. `parse()` of both files is clean, so the code is valid
+  but unreachable.
+- **Блокер.** Choose one: (a) add `src('random_effects_validator.R')` to
+  `shiny/common/stats.R` and cover the changed model selection with a test, or
+  (b) delete the module and the `exists()` branch, then update
+  `internal/statfarmer-feature-seams.md`.
+- **Следствие.** The app has been fitting without blocking validation; the
+  documented behaviour and the shipped behaviour differ until this row closes.
+
+Acceptance: one of the two options is implemented with a targeted test, or the
+module is deleted and no doc still claims it is active.
+
 ## F-SF-BLUP-MODEL-IDENT-ROW-02 — the `h2_entry`/`r_bar` API question is closed independently of the table term (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: documentation worker.
