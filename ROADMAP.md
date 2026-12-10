@@ -3,6 +3,42 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## ENV-EMMEANS-MISSING-R2 — installed lme4 put back to the `renv.lock` pin (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: environment worker.
+
+`renv.lock` pins `lme4` 1.1-37; the pinned interpreter had 2.0-6 installed.
+The `emmeans` artefact listed `lme4 2.0.6 (already present)` and did not
+report the mismatch, so its "pinned environment" claim did not hold for
+`lme4`.
+
+- **Правка.** Installed `lme4` 1.1-37 from the CRAN archive tarball into
+  `/opt/R-4.6.1/lib/R/library`, moving the interpreter to the lock instead of
+  the lock to the interpreter (2.0-6 needs `Rcpp (>= 1.1.1-1.1)` and
+  `reformulas (>= 0.4.3.1)`, which the lock cannot satisfy). No `renv.lock`
+  edit, no R source or test change. Evidence:
+  `docs/metrics/env-emmeans-missing-r2-2026-12-10.md`.
+- **Проверка.** Comparator over `jsonlite::fromJSON("renv.lock")` and
+  `packageVersion("lme4")`: `lock: 1.1-37 installed: 2.0.6 match: FALSE`
+  before (pre-fix tree preserved at `/var/tmp/r2-oldlib`), `installed: 1.1.37
+  path: /opt/R-4.6.1/lib/R/library/lme4 match: TRUE` after. `lmerTest` 3.2-1
+  still loads and `emmeans` reports `Degrees-of-freedom method:
+  satterthwaite`, `df 169.996 .. 171.180` on `data/project_NO3`.
+  `test-blup-ranking.R` FAIL 0/WARN 0/SKIP 0/PASS 55,
+  `test-interface-blup-dr.R` 0/0/0/63, `test-sf-repeatability-reml.R` 0/0/0/29.
+- **Блокер.** None for the `lme4` pin. Wider drift remains and is measured,
+  not fixed: 100 of 172 common packages still differ in version (`shiny`,
+  `dplyr`, `Matrix`, `Rcpp`, `reformulas`, …) and 19 locked packages are not
+  installed (`checkmate`, `dbscan`, `e1071`, `multcomp`, `plotly`, …), so
+  `renv::restore()` on a clean host still builds a different tree.
+- **Следствие.** The lock now matches the interpreter for the package this
+  row names, and the old artefact carries a correction pointer. The remaining
+  100-version drift needs its own row and a full `renv::snapshot()` decision.
+
+Acceptance: the artefact reproduces the defect with the exact command it names
+(comparator `match: FALSE` against the preserved pre-fix tree) and shows it
+gone (`match: TRUE`).
+
 ## ENV-EMMEANS-MISSING-R1 — a full `/tmp` makes Rscript exit 0 with empty stdout (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: environment worker.

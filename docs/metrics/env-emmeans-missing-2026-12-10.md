@@ -134,3 +134,8 @@ p-value column and the FDR adjustment the assertion claims.
 - Not run: full suite, `R CMD check`, `ci_gate`, and a fresh-system
   `renv::restore()` (would reinstall the whole library). Only the affected
   test file was run.
+
+Correction (2026-12-10): `lme4 2.0.6 (already present)` above was an
+unpinned version — `renv.lock` pins `lme4` 1.1-37. The drift and its fix are
+recorded in `docs/metrics/env-emmeans-missing-r2-2026-12-10.md`; the
+measurements in this file were taken with 2.0-6 installed.
