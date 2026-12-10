@@ -24,7 +24,8 @@ source(file.path(common, "blup_ranking.R"), local = TRUE)
 
 project_id <- "project_2025-07-14_b51-91_soy"
 merged_path <- file.path(
-  root, "data", project_id, paste0(project_id, "_merged_table.rds")
+  root, "data", "digital-gwas-2025-07-14", project_id,
+  paste0(project_id, "_merged_table.rds")
 )
 out_dir <- file.path(root, "tmp")
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)

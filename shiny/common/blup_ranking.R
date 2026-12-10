@@ -83,7 +83,9 @@
     ),
     formula = NA_character_,
     meta = meta,
-    h2 = NA_real_
+    h2 = NA_real_,
+    h2_entry = NA_real_,
+    r_bar = NA_real_
   )
 }
 
@@ -271,8 +273,10 @@
 #'
 #' Blocks multi-time uncollapsed plant × time panels. Optionally residualizes
 #' via [residualizeSpatial], then fits `lme4::lmer` with `(1|genotype)`,
-#' treatment FE when ≥2 levels, `(1|repeat)`, and `(1|table_no)` (kept after
-#' spatial unless singular — documented in `meta`).
+#' treatment FE when ≥2 levels, `(1|repeat)`, and `(1|table_no)`. The table
+#' term is kept only when genotype and table are crossed; when every genotype
+#' occurs on exactly one table level the term is aliased with genotype and is
+#' dropped (a fixed table term would be the same quantity), documented in `meta`.
 #'
 #' @param data Plant-level (collapsed) data.frame.
 #' @param trait Response column name.
@@ -284,7 +288,8 @@
 #' @param checks Optional check genotype levels for Dunnett; `NULL` → top-k only.
 #' @param top_k Max ranks retained in genotype table (default `20`).
 #' @return List with `genotype_table`, `treatment_table`, `varcomp`, `formula`,
-#'   `meta`, `h2`, plus `success` / `reason` on failure.
+#'   `meta`, `h2` (plot basis), `h2_entry` (entry-mean basis) and `r_bar`, plus
+#'   `success` / `reason` on failure.
 fitBlupModels <- function(data,
                           trait,
                           genotype_var = "cultivar",
@@ -364,20 +369,8 @@ fitBlupModels <- function(data,
   } else {
     0L
   }
-  include_table_re <- has_tab && n_tab >= 2L
-  table_re_note <- if (include_table_re) {
-    if (isTRUE(spatial_meta$spatial_applied)) {
-      paste0(
-        "Keeping (1|", table_var, ") after spatial residualize ",
-        "(batch RE; spatial absorbs within-table X/Y trend, not run block)."
-      )
-    } else {
-      paste0("Including (1|", table_var, ") as run/batch random effect.")
-    }
-  } else {
-    paste0("Omitting (1|", table_var, "): fewer than 2 table levels.")
-  }
-  if (include_table_re) {
+  has_table_levels <- has_tab && n_tab >= 2L
+  if (has_table_levels) {
     model_df$.tab <- factor(work[[table_var]])
   }
 
@@ -392,6 +385,32 @@ fitBlupModels <- function(data,
         treatment_n_levels = as.integer(n_trt)
       )
     ))
+  }
+
+  # When every genotype occurs on exactly one table level, a table main effect
+  # is aliased with genotype: the two effects are one quantity, and splitting
+  # the variance between them is arbitrary (regression ridge). Drop the term.
+  geno_nested_in_table <- has_table_levels &&
+    all(tapply(model_df$.tab, model_df$.g,
+               function(x) length(unique(x))) <= 1L)
+  include_table_re <- has_table_levels && !geno_nested_in_table
+  table_re_note <- if (include_table_re) {
+    if (isTRUE(spatial_meta$spatial_applied)) {
+      paste0(
+        "Keeping (1|", table_var, ") after spatial residualize ",
+        "(batch RE; spatial absorbs within-table X/Y trend, not run block)."
+      )
+    } else {
+      paste0("Including (1|", table_var, ") as run/batch random effect.")
+    }
+  } else if (geno_nested_in_table) {
+    paste0(
+      "Omitting (1|", table_var, "): every ", genotype_var,
+      " occurs on exactly one ", table_var, " level, so a table effect is ",
+      "aliased with genotype (not identifiable)."
+    )
+  } else {
+    paste0("Omitting (1|", table_var, "): fewer than 2 table levels.")
   }
 
   rhs <- "(1|.g)"
@@ -531,6 +550,23 @@ fitBlupModels <- function(data,
   varcomp$grp[varcomp$grp == ".tab"] <- table_var
 
   h2 <- .sf_blup_h2(varcomp, genotype_var)
+  # Entry-mean H2: vg / (vg + ve / r_bar), r_bar = harmonic mean of plants per
+  # genotype (Piepho & Moehring 2007); the plot-basis ratio above omits /r_bar.
+  r_i <- as.numeric(table(model_df$.g))
+  r_bar <- if (length(r_i) > 0L && sum(1 / r_i) > 0) {
+    length(r_i) / sum(1 / r_i)
+  } else {
+    NA_real_
+  }
+  vg <- varcomp$vcov[varcomp$grp == genotype_var]
+  ve <- varcomp$vcov[varcomp$grp == "Residual"]
+  h2_entry <- if (length(vg) == 1L && length(ve) == 1L &&
+    is.finite(r_bar) && is.finite(vg) && is.finite(ve) &&
+    (vg + ve / r_bar) > 0) {
+    as.numeric(vg / (vg + ve / r_bar))
+  } else {
+    NA_real_
+  }
 
   dunnett <- .sf_blup_dunnett(
     model_df = model_df,
@@ -564,6 +600,7 @@ fitBlupModels <- function(data,
     treatment_message = treatment_message,
     include_table_re = include_table_re,
     table_re_note = table_re_note,
+    geno_nested_in_table = geno_nested_in_table,
     dropped_table_for_singular = dropped_table_for_singular,
     spatial_applied = isTRUE(spatial_meta$spatial_applied),
     spatial_meta = spatial_meta,
@@ -585,6 +622,8 @@ fitBlupModels <- function(data,
     varcomp = varcomp,
     formula = public_formula,
     meta = meta,
-    h2 = h2
+    h2 = h2,
+    h2_entry = h2_entry,
+    r_bar = r_bar
   )
 }

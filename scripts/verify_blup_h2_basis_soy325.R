@@ -32,23 +32,6 @@ plants <- collapsePlantsBySelectedTimes(
   metrics = c("mean", "auc", "peak")
 )
 
-fit <- fitBlupModels(
-  data = plants,
-  trait = "mean",
-  genotype_var = "cultivar",
-  treatment_var = "treatment",
-  repeat_var = "repeat",
-  table_var = "table_no",
-  apply_spatial = FALSE,
-  checks = NULL,
-  top_k = 0
-)
-stopifnot(isTRUE(fit$success))
-
-vg <- fit$varcomp$vcov[fit$varcomp$grp == "cultivar"]
-ve <- fit$varcomp$vcov[fit$varcomp$grp == "Residual"]
-stopifnot(length(vg) == 1L, length(ve) == 1L, is.finite(vg), is.finite(ve))
-
 # Replicate counts as used by the shipped entry-mean calculation: one row per
 # plant after collapse, complete cases only.
 model_df <- data.frame(
@@ -62,11 +45,46 @@ r_i <- as.numeric(table(model_df$.g))
 rbar_harmonic <- length(r_i) / sum(1 / r_i)
 rbar_arithmetic <- mean(r_i)
 
-h2_impl <- as.numeric(fit$h2)
+# SF-BLUP-MODEL-IDENT: here genotype is nested in table, so fitBlupModels() now
+# drops (1|table_no). The 0.769/0.909 values below are the pre-fix model; fit it
+# explicitly. The current contract (h2 = plot basis, h2_entry beside it) is
+# checked on the shipped fit.
+fit_new <- fitBlupModels(
+  data = plants,
+  trait = "mean",
+  genotype_var = "cultivar",
+  treatment_var = "treatment",
+  repeat_var = "repeat",
+  table_var = "table_no",
+  apply_spatial = FALSE,
+  checks = NULL,
+  top_k = 0
+)
+stopifnot(isTRUE(fit_new$success))
+new_vg <- fit_new$varcomp$vcov[fit_new$varcomp$grp == "cultivar"]
+new_ve <- fit_new$varcomp$vcov[fit_new$varcomp$grp == "Residual"]
+stopifnot(abs(fit_new$h2 - new_vg / (new_vg + new_ve)) < 1e-12)
+stopifnot(abs(fit_new$h2_entry -
+  new_vg / (new_vg + new_ve / fit_new$r_bar)) < 1e-12)
+
+legacy <- suppressWarnings(lme4::lmer(
+  .y ~ (1 | .g) + (1 | .rep) + (1 | .tab),
+  data = model_df, REML = TRUE,
+  control = lme4::lmerControl(optimizer = "bobyqa", calc.derivs = FALSE)
+))
+legacy_vc <- as.data.frame(lme4::VarCorr(legacy))
+legacy_rr <- lme4::ranef(legacy, condVar = TRUE)$.g
+legacy_se <- sqrt(as.numeric(attr(legacy_rr, "postVar")[1L, 1L, ]))
+
+vg <- legacy_vc$vcov[legacy_vc$grp == ".g"]
+ve <- legacy_vc$vcov[legacy_vc$grp == "Residual"]
+stopifnot(length(vg) == 1L, length(ve) == 1L, is.finite(vg), is.finite(ve))
+
+h2_impl <- vg / (vg + ve)
 h2_plot <- vg / (vg + ve)
 h2_entry <- vg / (vg + ve / rbar_harmonic)
 h2_entry_arith <- vg / (vg + ve / rbar_arithmetic)
-reliability <- 1 - fit$genotype_table$se^2 / vg
+reliability <- 1 - legacy_se^2 / vg
 
 # Unbalanced illustration: same components, replicates r = 3,3,3,1.
 r_demo <- c(3, 3, 3, 1)

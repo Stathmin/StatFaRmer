@@ -57,24 +57,7 @@ metric_cov <- vapply(
   numeric(1)
 )
 
-# --- BLUP: genotype random, repeat + table_no blocks, no spatial ------------
-t0 <- proc.time()[["elapsed"]]
-fit <- fitBlupModels(
-  data = plants,
-  trait = metric_fit,
-  genotype_var = "cultivar",
-  treatment_var = "treatment",  # absent / single level in this project
-  repeat_var = "repeat",
-  table_var = "table_no",
-  apply_spatial = FALSE,        # X:Y ignored per handoff
-  checks = NULL,
-  top_k = 0                     # keep every genotype in the table
-)
-timings$blup_s <- proc.time()[["elapsed"]] - t0
-stopifnot(isTRUE(fit$success))
-stopifnot(nrow(fit$genotype_table) == n_cultivars)
-
-# --- BLUE: same design, genotype fixed --------------------------------------
+# --- design frame, complete cases only --------------------------------------
 model_df <- data.frame(
   .y = as.numeric(plants[[metric_fit]]),
   .g = factor(plants$cultivar),
@@ -84,8 +67,46 @@ model_df <- data.frame(
 model_df <- model_df[stats::complete.cases(model_df), , drop = FALSE]
 stopifnot(nlevels(model_df$.g) == n_cultivars)
 
+# --- BLUP: genotype random, repeat + table_no blocks, no spatial ------------
+# Historical model of this artefact. fitBlupModels() now drops (1|table_no)
+# when genotype is nested in table (SF-BLUP-MODEL-IDENT), so rebuild the exact
+# pre-fix fit explicitly: BLUP from lme4, same variance-component names.
 t0 <- proc.time()[["elapsed"]]
 ctrl <- lme4::lmerControl(optimizer = "bobyqa", calc.derivs = FALSE)
+legacy <- suppressWarnings(lme4::lmer(
+  .y ~ (1 | .g) + (1 | .rep) + (1 | .tab),
+  data = model_df, REML = TRUE, control = ctrl
+))
+legacy_vc <- as.data.frame(lme4::VarCorr(legacy))
+legacy_vc$grp[legacy_vc$grp == ".g"] <- "cultivar"
+legacy_vc$grp[legacy_vc$grp == ".rep"] <- "repeat"
+legacy_vc$grp[legacy_vc$grp == ".tab"] <- "table_no"
+legacy_rr <- lme4::ranef(legacy, condVar = TRUE)$.g
+legacy_vg <- legacy_vc$vcov[legacy_vc$grp == "cultivar"]
+legacy_ve <- legacy_vc$vcov[legacy_vc$grp == "Residual"]
+fit <- list(
+  success = TRUE,
+  genotype_table = data.frame(
+    level = rownames(legacy_rr),
+    blup = as.numeric(legacy_rr[, 1L]),
+    se = sqrt(as.numeric(attr(legacy_rr, "postVar")[1L, 1L, ])),
+    stringsAsFactors = FALSE
+  ),
+  varcomp = legacy_vc,
+  formula = "mean ~ (1|cultivar) + (1|repeat) + (1|table_no)",
+  meta = list(
+    converged = isTRUE(legacy@optinfo$conv$opt == 0),
+    singular = isTRUE(lme4::isSingular(legacy, tol = 1e-4)),
+    include_table_re = TRUE
+  ),
+  h2 = as.numeric(legacy_vg / (legacy_vg + legacy_ve))
+)
+timings$blup_s <- proc.time()[["elapsed"]] - t0
+stopifnot(isTRUE(fit$success))
+stopifnot(nrow(fit$genotype_table) == n_cultivars)
+
+# --- BLUE: same design, genotype fixed --------------------------------------
+t0 <- proc.time()[["elapsed"]]
 blue_fit <- suppressWarnings(lme4::lmer(
   .y ~ .g + (1 | .rep) + (1 | .tab),
   data = model_df, REML = TRUE, control = ctrl
@@ -192,6 +213,15 @@ report <- c(
     "**Reproduce:** `/opt/R-4.6.1/bin/Rscript scripts/validate_blup_soy325.R` ",
     "(from the repo root). The script loads the real merged table, collapses ",
     "plant x time, fits the BLUP and BLUE models, and rewrites this file."
+  ),
+  "",
+  paste0(
+    "**Model note (SF-BLUP-MODEL-IDENT, 2026-12-10):** this is the pre-fix ",
+    "snapshot: the model kept `(1|table_no)` although every cultivar sits on ",
+    "exactly one table. The shipped model now drops that aliased term; this ",
+    "script fits the pre-fix model explicitly, and the identified-model re-run ",
+    "is `scripts/verify_blup_model_ident_soy325.R` ",
+    "(`docs/metrics/sf-blup-model-ident-2026-12-10.md`)."
   ),
   "",
   "## SOTA standard used (2025-2026)",

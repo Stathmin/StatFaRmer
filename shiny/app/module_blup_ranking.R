@@ -350,7 +350,22 @@ blupRankingServer <- function(id, plant_summaries, combined_inputs) {
       if (is.null(h2) || length(h2) < 1L || is.na(h2)) {
         return("h2 not estimable")
       }
-      sprintf("h2 = %.4f  (σ²_g / (σ²_g + σ²_e))", as.numeric(h2))
+      plot_line <- sprintf(
+        "h2 (plot basis) = %.4f  (σ²_g / (σ²_g + σ²_e))",
+        as.numeric(h2)
+      )
+      h2_entry <- res$h2_entry
+      r_bar <- res$r_bar
+      if (is.null(h2_entry) || length(h2_entry) < 1L || is.na(h2_entry)) {
+        return(plot_line)
+      }
+      paste0(
+        plot_line,
+        sprintf(
+          "\nH2 (entry mean, r_bar = %.2f) = %.4f  (σ²_g / (σ²_g + σ²_e / r_bar))",
+          as.numeric(r_bar), as.numeric(h2_entry)
+        )
+      )
     })
 
     output$blup_meta_notes <- renderText({
