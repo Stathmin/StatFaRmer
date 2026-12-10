@@ -3,6 +3,45 @@
 What is planned, in progress or blocked. New work starts here before code.
 Status legend: **open**, **in progress**, **done**, **blocked**, **decision**.
 
+## F-SF-BLUP-CONVERGENCE-2-A — the singular-RE guard is a permanent test, not only a probe (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: stats worker.
+
+`F-SF-BLUP-CONVERGENCE-2` measured the narrowing of
+`.sf_blup_boundary_fit()` with `scripts/verify_blup_convergence.R` and left the
+R source and the tests untouched. That probe needs the real `project_NO3`
+table, so the "zero random-effect variance alone must not fire" half of the
+trigger had no fast regression guard.
+
+- **Правка.** Added two `test_that()` blocks to
+  `tests/testthat/test-blup-ranking.R` (no R source changed). They build a
+  deterministic 72-row frame of four identical replicate blocks: the
+  `(1|.rep)` variance is unidentified, so `lmerTest` pins it at 0 while the
+  residual variance stays at `0.6482`. Assertions: `isSingular() == TRUE`,
+  RE variance `0`, residual/total `> 0.99`,
+  `.sf_blup_boundary_fit() == FALSE`, and `.sf_blup_dunnett()` keeps
+  `fixed_genotype_lmer` with `dunnett_note NULL`, 5 contrast rows and finite
+  Satterthwaite `df = 66`. The second block pins the fire conditions: a
+  synthetic residual variance of `2.2843e-13` of total (RE variance `1.8948`)
+  gives `TRUE`, a tampered `optinfo$conv$opt = 1L` gives `TRUE`, and an `lm`
+  fit gives `FALSE`.
+- **Проверка.** `/opt/R-4.6.1/bin/Rscript -e
+  'testthat::test_file("tests/testthat/test-blup-ranking.R")'`:
+  `FAIL 0 | WARN 0 | SKIP 0 | PASS 29` before → `PASS 42` after (13 new
+  assertions). `/opt/R-4.6.1/bin/Rscript scripts/verify_blup_convergence.R`
+  still ends `ALL CHECKS PASSED`: `project_NO3` keeps
+  `fixed_genotype_lmer`, 0 warnings, `dunnett_message NULL`, 34 rows,
+  `df 169.9961 .. 171.1799` (`time_values = 1:6`) / `170.0203 .. 171.0796`
+  (all clusters), repeat variance 0, min Hessian eigenvalue `+3.0745` /
+  `+3.3752`, `.sf_blup_boundary_fit() FALSE`; the draft `isSingular()` trigger
+  is still `TRUE` (it would give `lm df = 173`). Mini fixture still
+  `fixed_genotype_lm`, `df = 8`, `SE = 0.2357023`.
+- **Блокер.** None.
+- **Следствие.** The narrow trigger is now guarded by a test that runs in the
+  normal targeted file, so a future edit back to `isSingular()` fails fast
+  instead of only on a machine holding the `project_NO3` RDS. Evidence:
+  `docs/metrics/f-sf-blup-convergence-2-a-2026-12-10.md`.
+
 ## F-SF-BLUP-CONVERGENCE-2 — the boundary trigger ignores a harmless singular RE (2026-12-10)
 
 **Status: done (2026-12-10).** Owner: stats worker.

@@ -109,6 +109,78 @@ test_that("checks non-NULL yields Dunnett contrast data.frame", {
   expect_match(out$meta$dunnett_message, "fixed-effects lm")
 })
 
+.sf_zero_re_frame <- function() {
+  # Four identical replicate blocks: the (1|.rep) variance is unidentified,
+  # so lmerTest pins it at 0 while the residual variance stays healthy.
+  set.seed(11)
+  base <- expand.grid(.g = factor(1:6), k = 1:3)
+  base$.y <- 10 + as.numeric(base$.g) * 0.4 + stats::rnorm(nrow(base), sd = 1)
+  do.call(rbind, lapply(1:4, function(r) {
+    block <- base
+    block$.rep <- factor(r, levels = 1:4)
+    block
+  }))
+}
+
+.sf_fit_zero_re <- function(df, rhs = ".y ~ .g + (1 | .rep)") {
+  ctrl <- lme4::lmerControl(optimizer = "bobyqa", calc.derivs = FALSE)
+  suppressMessages(suppressWarnings(
+    lme4::lmer(stats::as.formula(rhs), data = df, REML = TRUE, control = ctrl)
+  ))
+}
+
+test_that("boundary trigger keeps lmer when only a random-effect variance is zero", {
+  skip_if_not_installed("lme4")
+  skip_if_not_installed("emmeans")
+  df <- .sf_zero_re_frame()
+  fit <- .sf_fit_zero_re(df)
+  vc <- as.data.frame(lme4::VarCorr(fit))
+  resid <- vc$vcov[vc$grp == "Residual"]
+  total <- sum(vc$vcov)
+
+  # singular RE alone (project_NO3 shape): variance 0, residual far from 0
+  expect_equal(vc$vcov[vc$grp == ".rep"], 0)
+  expect_true(lme4::isSingular(fit))
+  expect_gt(resid / total, 0.99)
+  expect_false(.sf_blup_boundary_fit(fit))
+
+  # ...and the Dunnett path keeps the Satterthwaite lmer branch
+  out <- NULL
+  expect_no_warning(
+    out <- .sf_blup_dunnett(
+      df, checks = "1", genotype_var = "cultivar",
+      has_trt = FALSE, has_rep = TRUE
+    )
+  )
+  expect_equal(attr(out, "dunnett_model"), "fixed_genotype_lmer")
+  expect_null(attr(out, "dunnett_note"))
+  expect_true(all(is.finite(out$df)))
+  expect_gt(min(out$df), 50)
+})
+
+test_that("boundary trigger fires on residual boundary, non-convergence, non-lmer", {
+  skip_if_not_installed("lme4")
+  df <- .sf_zero_re_frame()
+
+  # residual variance at the zero boundary with a healthy RE variance
+  df_boundary <- df
+  df_boundary$.y <- 10 + as.numeric(df_boundary$.g) * 0.4 +
+    5 * as.numeric(df_boundary$.rep)
+  fit_boundary <- .sf_fit_zero_re(df_boundary)
+  vc <- as.data.frame(lme4::VarCorr(fit_boundary))
+  resid <- vc$vcov[vc$grp == "Residual"]
+  expect_lt(resid / sum(vc$vcov), 1e-6)
+  expect_true(.sf_blup_boundary_fit(fit_boundary))
+
+  # optimizer failure is a boundary signal even with a clean variance surface
+  fit_opt <- .sf_fit_zero_re(df)
+  fit_opt@optinfo$conv$opt <- 1L
+  expect_true(.sf_blup_boundary_fit(fit_opt))
+
+  # non-lmer fits never reach the fallback
+  expect_false(.sf_blup_boundary_fit(stats::lm(.y ~ .g, data = df)))
+})
+
 test_that("skipped spatial keeps original trait in formula and meta$y_col", {
   skip_if_not_installed("lme4")
   # No X/Y → residualizeSpatial identity; must not rename response to *_spat_resid
