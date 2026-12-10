@@ -272,8 +272,11 @@ shipped reducer is covered on a 4-trait synthetic frame; this row covers it on
   this row validates the reducer, not genetic ranking.
 - **Следствие.** Sparse PCA is materially more interpretable than the dense
   default (5/6/5 traits per PC at 95.4% of the dense 3-PC variance) but the
-  shipped default stays dense PCA until a stable sparse component count is
-  chosen. Dense PCA remains the 90%-variance reference at k = 11.
+  shipped default stays dense PCA: the pre-registered stability rule gives
+  `spread: 6` (k90 = 11 / 10 / 16 for mean / auc / peak), so the count is not
+  stable across aggregations and `decision: dense` follows; see
+  `SF-TRAIT-REDUCTION-K-DECIDE`. Dense PCA remains the 90%-variance reference
+  at k = 11.
 
 ## F-SF-TRAIT-REDUCTION-SOY325-01 — sparse l0 PCA is materially more interpretable than the dense default on the real soy-325 table (2026-12-10)
 
@@ -330,6 +333,44 @@ aggregation metric can move the reported k by one component.
 
 Acceptance: closed with a measured artefact; k and its margin are quoted, and
 the aggregation probe shows the one-component move.
+
+## SF-TRAIT-REDUCTION-K-DECIDE — the sparse component count is rejected by the pre-registered stability rule (2026-12-10)
+
+**Status: done (2026-12-10).** Owner: stats worker.
+
+The parent row `SF-TRAIT-REDUCTION-SOY325` said the shipped default stayed
+dense PCA until a stable sparse component count was chosen and no task owned
+that choice. The three k90 values (mean 11, auc 10, peak 16) show the count
+moves with the aggregation summary, so this row closes the decision with a
+rule that was registered before the measurement.
+
+- **Правка.** Added `scripts/verify_trait_reduction_k_choice.R`. It loads the
+  same merged soy-325 table, collapses it with `mean`, `auc` and `peak`, runs
+  the shipped dense `reduceTraitsPCA()`, and applies the named constant
+  `STABILITY_RULE`: `stable iff the mean/auc/peak k90 spread is <= 1, k* =
+  ceiling(mean of the three k90 values), and each sparse PC at k* keeps >=
+  0.85 congruence with its dense counterpart`. The rule is quoted verbatim in
+  the record under `## Rule` before the measurement. No reducer code changed
+  (outcome b). Evidence:
+  `docs/metrics/sf-trait-reduction-k-decide-2026-12-10.md`.
+- **Проверка.** `/opt/R-4.6.1/bin/Rscript
+  scripts/verify_trait_reduction_k_choice.R` exits 0 and prints `metric mean:
+  k90 11 cum90 0.9137`, `metric auc: k90 10 cum90 0.91`, `metric peak: k90
+  16 cum90 0.9068`, `spread: 6`, `decision: dense`. The script states
+  `set.seed(20261210)` for any sparse fit. `git diff --stat -- shiny` is empty
+  and the retired deferral phrase no longer occurs in `ROADMAP.md` (grep count
+  0).
+- **Блокер.** None. Sparse is rejected for this table, not proven useless:
+  the 0.85 congruence test and any sparse refit are skipped because the first
+  conjunct (spread <= 1) already fails; a later trait set or aggregation could
+  pass it and reopen the choice with the same rule.
+- **Следствие.** Dense PCA is the decided default with the rule and the three
+  k90 values named; a report must still name the aggregation beside k because
+  the cut spans 10-16. Sparse l0 at alpha 0.0225 stays a benchmarked companion
+  (nnz 5/6/5, pve3 0.6211), not a shipped method.
+
+Acceptance: the decision is measured by one committed script, the rule precedes
+the numbers in the record, and no reducer code changed.
 
 ## F-SF-BLUP-DEFAULT-LANE-CLAIM-GUARD-01 — the board guard pins the shipped spatial-on lane B, not only lane A (2026-12-10)
 
