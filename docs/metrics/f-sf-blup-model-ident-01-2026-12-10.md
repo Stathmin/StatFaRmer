@@ -168,6 +168,13 @@ Dropping the term is the identified parameterisation.
   `(1|table_no)` is kept only when genotype and table are crossed. No logic
   changed; `fitBlupModels()` already carried the nesting detection from
   `d120147`.
+- `docs/statfarmer-dr-and-blups-design.md` and
+  `docs/statfarmer-dr-blups-handoff.md`: stale-model note beside the original
+  design/handoff formula, pointing at the identified-model record.
+- `scripts/verify_blup_model_ident_soy325.R`: header names both records (this
+  F-row artefact and the earlier `SF-BLUP-MODEL-IDENT` artefact).
+- `docs/metrics/sf-blup-model-ident-2026-12-10.md`: cross-reference to this
+  F-row record, so the two records are not read as duplicates.
 - `ROADMAP.md`: new `F-SF-BLUP-MODEL-IDENT-01` section at the top of the board.
 - `tests/testthat/test-blup-ranking.R` (existing nested-design test): a
   synthetic 2-table × 3-cultivar × 3-plant design where every cultivar sits on
@@ -189,10 +196,9 @@ Not run: full suite, `R CMD check`, `ci_gate` — per the task lane.
 ## Skipped / risk
 
 - The older design notes `docs/statfarmer-dr-and-blups-design.md` and
-  `docs/statfarmer-dr-blups-handoff.md` still show the pre-fix formula
-  (`+ (1|table_no)`). They are historical design text, not the shipped
-  contract; left unchanged to keep this row's diff to the board, the artefact
-  and the About label.
+  `docs/statfarmer-dr-blups-handoff.md` keep the original design formula
+  (`+ (1|table_no)`) but now carry a stale-model note beside it, so a reader
+  sees the shipped crossed/nested rule without rewriting the design history.
 - The historical artefacts `docs/metrics/sf-blup-soy325-2026-12-10.md` and
   `f-sf-blup-soy325-0*` deliberately keep the pre-fix numbers and now carry a
   model note; `scripts/validate_blup_soy325.R` and

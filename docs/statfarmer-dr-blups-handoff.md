@@ -38,6 +38,12 @@ Default illustrative form (drop treatment if <2 levels):
 y ~ treatment + (1|genotype) + (1|repeat) + (1|table_no)
 ```
 
+> **Model note (SF-BLUP-MODEL-IDENT / F-SF-BLUP-MODEL-IDENT-01, 2026-12-10):**
+> this is the original handoff form. The shipped `fitBlupModels()` keeps
+> `(1|table_no)` only when genotype and table are crossed; when genotype is
+> nested in table the term is aliased and is omitted. See
+> `docs/metrics/f-sf-blup-model-ident-01-2026-12-10.md`.
+
 ### 2. Trait intelligent DR (sidecar)
 - Default: **all** numeric traits → G×P matrix (prefer **BLUP cells**, else BLUE/means).
 - PCA (+ trait correlation clustering); scree, loadings, scores, suggested reduced set.

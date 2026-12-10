@@ -11,6 +11,10 @@
   2.0.0, `testthat` 3.3.2 — no new package installed for this row.
 - Model lane: deterministic statistics; no LLM, no LAYA service.
 
+**Finding closure:** the `F-SF-BLUP-MODEL-IDENT-01` record for this finding is
+`docs/metrics/f-sf-blup-model-ident-01-2026-12-10.md`; this file remains the
+`SF-BLUP-MODEL-IDENT` task record.
+
 ## Decision
 
 **Drop `(1|table_no)` from `fitBlupModels()` when genotype is nested in table.**

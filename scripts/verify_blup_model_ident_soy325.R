@@ -8,8 +8,10 @@
 # Reproduce (repo root):
 #   /opt/R-4.6.1/bin/Rscript scripts/verify_blup_model_ident_soy325.R
 #
-# Prints the numbers used by docs/metrics/sf-blup-model-ident-2026-12-10.md and
-# stops with stopifnot() if the identified-model behaviour drifts.
+# Prints the numbers used by
+# docs/metrics/f-sf-blup-model-ident-01-2026-12-10.md (the F-row record) and the
+# earlier docs/metrics/sf-blup-model-ident-2026-12-10.md, and stops with
+# stopifnot() if the identified-model behaviour drifts.
 
 root <- normalizePath(".", mustWork = TRUE)
 common <- file.path(root, "shiny", "common")
